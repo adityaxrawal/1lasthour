@@ -26,10 +26,10 @@ export function createLogger(minLevel: LogLevel = 'info', requestId?: string): W
   const emit = (level: LogLevel, meta: Record<string, unknown>, message: string) => {
     if (LEVEL_RANK[level] < minRank) return;
     const payload = JSON.stringify({
+      ...meta,
       level,
       ...(requestId ? { requestId } : {}),
       message,
-      ...meta,
       timestamp: new Date().toISOString(),
     });
     if (level === 'error' || level === 'fatal') {

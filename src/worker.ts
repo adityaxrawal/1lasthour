@@ -1,6 +1,7 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
+import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
-import { isolateCache } from './worker/cache.js';
+import { contentCache, searchCache } from './worker/cache.js';
 import { hmacSha256Hex } from './worker/crypto.js';
 import { getWorkerConfig, isAllowedOrigin } from './worker/env.js';
 import { createLogger } from './worker/logger.js';
@@ -9,7 +10,9 @@ import {
   checkBotHeaders,
   checkRateLimit,
   generateFingerprintHash,
+  resolveRequestId,
   verifyBrowserSession,
+  type WorkerRequestMeta,
 } from './worker/middleware.js';
 import { ReplayGuard } from './worker/replayGuard.js';
 import {
@@ -71,7 +74,27 @@ const searchSchema = z.object({
   offset: z.coerce.number().int().min(0).default(0),
 });
 
-function applySecurityHeaders(headers: Headers, isSearchResponse = false): void {
+function appendVaryOrigin(headers: Headers): void {
+  const existing = headers.get('Vary');
+  if (!existing) {
+    headers.set('Vary', 'Origin');
+  } else if (
+    !existing
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .includes('origin')
+  ) {
+    headers.set('Vary', `${existing}, Origin`);
+  }
+}
+
+function applySecurityHeaders(headers: Headers, pathname: string): void {
+  if (pathname === '/robots.txt') {
+    headers.set('X-Content-Type-Options', 'nosniff');
+    headers.set('Cache-Control', 'public, max-age=86400');
+    return;
+  }
+
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('X-Frame-Options', 'DENY');
   headers.set('Referrer-Policy', 'no-referrer');
@@ -82,10 +105,44 @@ function applySecurityHeaders(headers: Headers, isSearchResponse = false): void 
     "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; frame-ancestors 'none'",
   );
   headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet');
-  if (!isSearchResponse) {
+  if (pathname !== '/api/v1/search') {
     headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     headers.set('Pragma', 'no-cache');
   }
+  appendVaryOrigin(headers);
+}
+
+/**
+ * Shared security pipeline for all protected CFA endpoints so gates never drift across routes.
+ */
+async function runProtectedPipeline(
+  c: Context<{ Bindings: Env }>,
+  scope: 'cfa' | 'search',
+): Promise<{ meta: WorkerRequestMeta } | { error: Response }> {
+  const config = getWorkerConfig(c.env);
+  const requestId = resolveRequestId(c.req.header('x-request-id'));
+  const logger = createLogger(config.LOG_LEVEL, requestId);
+  const meta = await buildRequestMeta(c, config, logger, requestId);
+
+  const rlGlobal = await checkRateLimit(c.env.RL_GLOBAL, meta.ipHash, c);
+  if (rlGlobal) return { error: rlGlobal };
+
+  const scopedLimiter = scope === 'search' ? c.env.RL_SEARCH : c.env.RL_CFA;
+  const rlScoped = await checkRateLimit(scopedLimiter, meta.ipHash, c);
+  if (rlScoped) return { error: rlScoped };
+
+  if (await blockedIpsRepository.isBlocked(c.env.DB, meta.ip, meta.ipHash)) {
+    logger.warn({ ipHash: meta.ipHash, event: 'BLOCKED_IP_REJECTED' }, 'Blocked IP rejected');
+    return { error: c.json({ error: 'Forbidden', requestId }, 403) };
+  }
+
+  const botRes = checkBotHeaders(c, meta);
+  if (botRes) return { error: botRes };
+
+  const sessionRes = await verifyBrowserSession(c, meta);
+  if (sessionRes) return { error: sessionRes };
+
+  return { meta };
 }
 
 export function createWorkerApp() {
@@ -98,12 +155,10 @@ export function createWorkerApp() {
     const config = getWorkerConfig(c.env);
     const origin = c.req.header('origin');
     const url = new URL(c.req.url);
-    const isSearch = url.pathname === '/api/v1/search';
 
     if (origin && !isAllowedOrigin(origin, config)) {
       const res = c.json({ error: 'Not allowed by CORS' }, 403);
-      applySecurityHeaders(res.headers, isSearch);
-      res.headers.set('Vary', 'Origin');
+      applySecurityHeaders(res.headers, url.pathname);
       return res;
     }
 
@@ -111,13 +166,11 @@ export function createWorkerApp() {
       const res = new Response(null, { status: 204 });
       if (origin) {
         res.headers.set('Access-Control-Allow-Origin', origin);
-        res.headers.set('Access-Control-Allow-Credentials', 'true');
       }
       res.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
       res.headers.set('Access-Control-Allow-Headers', ALLOWED_CORS_HEADERS);
       res.headers.set('Access-Control-Max-Age', '86400');
-      res.headers.set('Vary', 'Origin');
-      applySecurityHeaders(res.headers, isSearch);
+      applySecurityHeaders(res.headers, url.pathname);
       return res;
     }
 
@@ -125,10 +178,8 @@ export function createWorkerApp() {
 
     if (origin) {
       c.res.headers.set('Access-Control-Allow-Origin', origin);
-      c.res.headers.set('Access-Control-Allow-Credentials', 'true');
-      c.res.headers.append('Vary', 'Origin');
     }
-    applySecurityHeaders(c.res.headers, isSearch);
+    applySecurityHeaders(c.res.headers, url.pathname);
     return undefined;
   });
 
@@ -137,17 +188,17 @@ export function createWorkerApp() {
     return c.text(ROBOTS_TXT, 200, { 'Content-Type': 'text/plain; charset=utf-8' });
   });
 
-  // ── Honeypot (persists hashed IP to D1 blocked_ips) ───────────────────────
+  // ── Honeypot (persists hashed IP with 24h TTL to D1 blocked_ips) ──────────
   app.get('/api/honeypot', async (c) => {
     const config = getWorkerConfig(c.env);
-    const requestId = c.req.header('x-request-id') ?? crypto.randomUUID();
+    const requestId = resolveRequestId(c.req.header('x-request-id'));
     const logger = createLogger(config.LOG_LEVEL, requestId);
     const meta = await buildRequestMeta(c, config, logger, requestId);
 
     const rlRes = await checkRateLimit(c.env.RL_GLOBAL, meta.ipHash, c);
     if (rlRes) return rlRes;
 
-    await blockedIpsRepository.block(c.env.DB, meta.ipHash);
+    await blockedIpsRepository.block(c.env.DB, meta.ip, meta.ipHash);
     logger.warn({ ipHash: meta.ipHash, event: 'HONEYPOT_HIT' }, 'Honeypot triggered — IP blocked');
 
     return c.json({ notes: [] }, 200);
@@ -185,16 +236,16 @@ export function createWorkerApp() {
   // ── Stateless HMAC Session Init ───────────────────────────────────────────
   app.get('/api/v1/session/init', async (c) => {
     const config = getWorkerConfig(c.env);
-    const requestId = c.req.header('x-request-id') ?? crypto.randomUUID();
+    const requestId = resolveRequestId(c.req.header('x-request-id'));
     const logger = createLogger(config.LOG_LEVEL, requestId);
     const meta = await buildRequestMeta(c, config, logger, requestId);
 
     const rlRes = await checkRateLimit(c.env.RL_GLOBAL, meta.ipHash, c);
     if (rlRes) return rlRes;
 
-    if (await blockedIpsRepository.isBlocked(c.env.DB, meta.ipHash)) {
+    if (await blockedIpsRepository.isBlocked(c.env.DB, meta.ip, meta.ipHash)) {
       logger.warn({ ipHash: meta.ipHash, event: 'BLOCKED_IP_REJECTED' }, 'Blocked IP rejected');
-      return c.json({ error: 'Forbidden' }, 403);
+      return c.json({ error: 'Forbidden', requestId }, 403);
     }
 
     const uuid = crypto.randomUUID();
@@ -210,25 +261,9 @@ export function createWorkerApp() {
 
   // ── GET /api/v1/topics?level=1 ────────────────────────────────────────────
   app.get('/api/v1/topics', async (c) => {
-    const config = getWorkerConfig(c.env);
-    const requestId = c.req.header('x-request-id') ?? crypto.randomUUID();
-    const logger = createLogger(config.LOG_LEVEL, requestId);
-    const meta = await buildRequestMeta(c, config, logger, requestId);
-
-    const rlGlobal = await checkRateLimit(c.env.RL_GLOBAL, meta.ipHash, c);
-    if (rlGlobal) return rlGlobal;
-    const rlCfa = await checkRateLimit(c.env.RL_CFA, meta.ipHash, c);
-    if (rlCfa) return rlCfa;
-
-    if (await blockedIpsRepository.isBlocked(c.env.DB, meta.ipHash)) {
-      return c.json({ error: 'Forbidden' }, 403);
-    }
-
-    const botRes = checkBotHeaders(c, meta);
-    if (botRes) return botRes;
-
-    const sessionRes = await verifyBrowserSession(c, meta);
-    if (sessionRes) return sessionRes;
+    const gate = await runProtectedPipeline(c, 'cfa');
+    if ('error' in gate) return gate.error;
+    const { meta } = gate;
 
     const parsed = levelSchema.safeParse({ level: c.req.query('level') });
     if (!parsed.success) {
@@ -237,7 +272,7 @@ export function createWorkerApp() {
           error: 'VALIDATION_ERROR',
           message: "Query parameter 'level' is required and must be 1, 2, or 3",
           fields: parsed.error.flatten().fieldErrors,
-          requestId,
+          requestId: meta.requestId,
           timestamp: new Date().toISOString(),
         },
         400,
@@ -245,13 +280,13 @@ export function createWorkerApp() {
     }
 
     const cacheKey = `topics:level:${parsed.data.level}`;
-    const topics = await isolateCache.getOrSet(
+    const topics = await contentCache.getOrSet(
       cacheKey,
       () => d1TopicsRepository.findByLevel(c.env.DB, parsed.data.level),
       CONTENT_CACHE_TTL_SECONDS,
     );
 
-    return sendSecureResponse(c, topics, logger, meta.ipHash, {
+    return sendSecureResponse(c, topics, meta.logger, meta.ipHash, {
       total: topics.length,
       level: parsed.data.level,
     });
@@ -259,25 +294,9 @@ export function createWorkerApp() {
 
   // ── GET /api/v1/topics/:topicId?level=1 ───────────────────────────────────
   app.get('/api/v1/topics/:topicId', async (c) => {
-    const config = getWorkerConfig(c.env);
-    const requestId = c.req.header('x-request-id') ?? crypto.randomUUID();
-    const logger = createLogger(config.LOG_LEVEL, requestId);
-    const meta = await buildRequestMeta(c, config, logger, requestId);
-
-    const rlGlobal = await checkRateLimit(c.env.RL_GLOBAL, meta.ipHash, c);
-    if (rlGlobal) return rlGlobal;
-    const rlCfa = await checkRateLimit(c.env.RL_CFA, meta.ipHash, c);
-    if (rlCfa) return rlCfa;
-
-    if (await blockedIpsRepository.isBlocked(c.env.DB, meta.ipHash)) {
-      return c.json({ error: 'Forbidden' }, 403);
-    }
-
-    const botRes = checkBotHeaders(c, meta);
-    if (botRes) return botRes;
-
-    const sessionRes = await verifyBrowserSession(c, meta);
-    if (sessionRes) return sessionRes;
+    const gate = await runProtectedPipeline(c, 'cfa');
+    if ('error' in gate) return gate.error;
+    const { meta } = gate;
 
     const topicIdParsed = topicIdSchema.safeParse(c.req.param('topicId'));
     if (!topicIdParsed.success) {
@@ -285,7 +304,7 @@ export function createWorkerApp() {
         {
           error: 'VALIDATION_ERROR',
           message: 'Invalid topic ID in path',
-          requestId,
+          requestId: meta.requestId,
           timestamp: new Date().toISOString(),
         },
         400,
@@ -298,7 +317,7 @@ export function createWorkerApp() {
         {
           error: 'VALIDATION_ERROR',
           message: "Query parameter 'level' is required and must be 1, 2, or 3",
-          requestId,
+          requestId: meta.requestId,
           timestamp: new Date().toISOString(),
         },
         400,
@@ -306,7 +325,7 @@ export function createWorkerApp() {
     }
 
     const cacheKey = `topic:${topicIdParsed.data}:level:${levelParsed.data.level}`;
-    const topic = await isolateCache.getOrSet(
+    const topic = await contentCache.getOrSet(
       cacheKey,
       () =>
         d1TopicsRepository.findByIdWithModules(
@@ -322,37 +341,21 @@ export function createWorkerApp() {
         {
           error: 'NOT_FOUND',
           message: `Topic '${topicIdParsed.data}' not found for level ${levelParsed.data.level}`,
-          requestId,
+          requestId: meta.requestId,
           timestamp: new Date().toISOString(),
         },
         404,
       );
     }
 
-    return sendSecureResponse(c, topic, logger, meta.ipHash);
+    return sendSecureResponse(c, topic, meta.logger, meta.ipHash);
   });
 
   // ── GET /api/v1/topics/:topicId/modules/:moduleId?level=1 ─────────────────
   app.get('/api/v1/topics/:topicId/modules/:moduleId', async (c) => {
-    const config = getWorkerConfig(c.env);
-    const requestId = c.req.header('x-request-id') ?? crypto.randomUUID();
-    const logger = createLogger(config.LOG_LEVEL, requestId);
-    const meta = await buildRequestMeta(c, config, logger, requestId);
-
-    const rlGlobal = await checkRateLimit(c.env.RL_GLOBAL, meta.ipHash, c);
-    if (rlGlobal) return rlGlobal;
-    const rlCfa = await checkRateLimit(c.env.RL_CFA, meta.ipHash, c);
-    if (rlCfa) return rlCfa;
-
-    if (await blockedIpsRepository.isBlocked(c.env.DB, meta.ipHash)) {
-      return c.json({ error: 'Forbidden' }, 403);
-    }
-
-    const botRes = checkBotHeaders(c, meta);
-    if (botRes) return botRes;
-
-    const sessionRes = await verifyBrowserSession(c, meta);
-    if (sessionRes) return sessionRes;
+    const gate = await runProtectedPipeline(c, 'cfa');
+    if ('error' in gate) return gate.error;
+    const { meta } = gate;
 
     const topicIdParsed = topicIdSchema.safeParse(c.req.param('topicId'));
     const moduleIdParsed = moduleIdSchema.safeParse(c.req.param('moduleId'));
@@ -361,7 +364,7 @@ export function createWorkerApp() {
         {
           error: 'VALIDATION_ERROR',
           message: 'Invalid path parameters',
-          requestId,
+          requestId: meta.requestId,
           timestamp: new Date().toISOString(),
         },
         400,
@@ -374,7 +377,7 @@ export function createWorkerApp() {
         {
           error: 'VALIDATION_ERROR',
           message: "Query parameter 'level' is required and must be 1, 2, or 3",
-          requestId,
+          requestId: meta.requestId,
           timestamp: new Date().toISOString(),
         },
         400,
@@ -382,10 +385,15 @@ export function createWorkerApp() {
     }
 
     const cacheKey = `module:${topicIdParsed.data}:${moduleIdParsed.data}:level:${levelParsed.data.level}`;
-    const mod = await isolateCache.getOrSet(
+    const mod = await contentCache.getOrSet(
       cacheKey,
       () =>
-        d1ModulesRepository.findByIdWithContent(c.env.DB, topicIdParsed.data, moduleIdParsed.data),
+        d1ModulesRepository.findByIdWithContent(
+          c.env.DB,
+          topicIdParsed.data,
+          moduleIdParsed.data,
+          levelParsed.data.level,
+        ),
       CONTENT_CACHE_TTL_SECONDS,
     );
 
@@ -394,37 +402,21 @@ export function createWorkerApp() {
         {
           error: 'NOT_FOUND',
           message: `Module '${moduleIdParsed.data}' not found in topic '${topicIdParsed.data}'`,
-          requestId,
+          requestId: meta.requestId,
           timestamp: new Date().toISOString(),
         },
         404,
       );
     }
 
-    return sendSecureResponse(c, mod, logger, meta.ipHash);
+    return sendSecureResponse(c, mod, meta.logger, meta.ipHash);
   });
 
   // ── GET /api/v1/search?q=...&level=1&type=all&limit=20&offset=0 ───────────
   app.get('/api/v1/search', async (c) => {
-    const config = getWorkerConfig(c.env);
-    const requestId = c.req.header('x-request-id') ?? crypto.randomUUID();
-    const logger = createLogger(config.LOG_LEVEL, requestId);
-    const meta = await buildRequestMeta(c, config, logger, requestId);
-
-    const rlGlobal = await checkRateLimit(c.env.RL_GLOBAL, meta.ipHash, c);
-    if (rlGlobal) return rlGlobal;
-    const rlSearch = await checkRateLimit(c.env.RL_SEARCH, meta.ipHash, c);
-    if (rlSearch) return rlSearch;
-
-    if (await blockedIpsRepository.isBlocked(c.env.DB, meta.ipHash)) {
-      return c.json({ error: 'Forbidden' }, 403);
-    }
-
-    const botRes = checkBotHeaders(c, meta);
-    if (botRes) return botRes;
-
-    const sessionRes = await verifyBrowserSession(c, meta);
-    if (sessionRes) return sessionRes;
+    const gate = await runProtectedPipeline(c, 'search');
+    if ('error' in gate) return gate.error;
+    const { meta } = gate;
 
     const parsed = searchSchema.safeParse({
       q: c.req.query('q'),
@@ -440,7 +432,7 @@ export function createWorkerApp() {
           error: 'VALIDATION_ERROR',
           message: 'Invalid search parameters',
           fields: parsed.error.flatten().fieldErrors,
-          requestId,
+          requestId: meta.requestId,
           timestamp: new Date().toISOString(),
         },
         400,
@@ -448,8 +440,9 @@ export function createWorkerApp() {
     }
 
     const { q, level, type, limit, offset } = parsed.data;
-    const cacheKey = `search:${level}:${type}:${q.toLowerCase()}:${limit}:${offset}`;
-    const results = await isolateCache.getOrSet(
+    const normalizedQ = q.trim().replace(/\s+/g, ' ').toLowerCase();
+    const cacheKey = `search:${level}:${type}:${normalizedQ}:${limit}:${offset}`;
+    const results = await searchCache.getOrSet(
       cacheKey,
       () => d1SearchRepository.search(c.env.DB, { q, level, type, limit, offset }),
       SEARCH_CACHE_TTL_SECONDS,
@@ -462,7 +455,8 @@ export function createWorkerApp() {
       },
       200,
     );
-    res.headers.set('Cache-Control', 'public, max-age=600');
+    // Private cache: endpoint requires browser session & HMAC auth
+    res.headers.set('Cache-Control', 'private, max-age=600');
     return res;
   });
 
@@ -472,6 +466,7 @@ export function createWorkerApp() {
       {
         error: 'NOT_FOUND',
         message: 'Route not found',
+        requestId: resolveRequestId(c.req.header('x-request-id')),
         timestamp: new Date().toISOString(),
       },
       404,
@@ -479,7 +474,11 @@ export function createWorkerApp() {
   });
 
   app.onError((err, c) => {
-    const requestId = c.req.header('x-request-id') ?? crypto.randomUUID();
+    if (err instanceof HTTPException) {
+      return err.getResponse();
+    }
+
+    const requestId = resolveRequestId(c.req.header('x-request-id'));
     const message = err instanceof Error ? err.message : String(err);
 
     console.error(
@@ -501,6 +500,18 @@ export function createWorkerApp() {
           timestamp: new Date().toISOString(),
         },
         409,
+      );
+    }
+
+    if (message.includes('overloaded') || message.includes('timeout')) {
+      return c.json(
+        {
+          error: 'SERVICE_UNAVAILABLE',
+          message: 'Database temporarily unavailable — please retry',
+          requestId,
+          timestamp: new Date().toISOString(),
+        },
+        503,
       );
     }
 

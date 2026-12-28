@@ -4,13 +4,15 @@ import type { WorkerLogger } from './logger.js';
 
 const SHARD_COUNT = 4;
 const PRUNE_INTERVAL_MS = 60_000;
+const HASHED_KEY_RE = /^[0-9a-f]{64}$/;
 
 /**
  * SQLite-backed Durable Object for atomic, globally consistent replay protection.
  * Replaces Redis `SET replay:<key> 1 EX 60 NX`.
  *
- * Uses opportunistic pruning inside checkAndRecord() instead of DO alarms
- * so zero background quota is consumed on the Workers Free plan.
+ * Stores SHA-256 hashed keys (fixed 64 bytes) rather than raw session/signature strings.
+ * Uses opportunistic pruning inside fetch() instead of DO alarms so zero background
+ * quota is consumed on the Workers Free plan.
  */
 export class ReplayGuard extends DurableObject<Env> {
   private lastPrune = 0;
@@ -34,7 +36,7 @@ export class ReplayGuard extends DurableObject<Env> {
     }
 
     const body = (await request.json()) as { key?: unknown; ttlMs?: unknown };
-    if (typeof body.key !== 'string' || body.key.length === 0 || body.key.length > 512) {
+    if (typeof body.key !== 'string' || !HASHED_KEY_RE.test(body.key)) {
       return Response.json({ error: 'Invalid replay key' }, { status: 400 });
     }
 
@@ -76,15 +78,15 @@ export async function checkReplayGuard(
   logger: WorkerLogger,
 ): Promise<ReplayCheckResult> {
   try {
-    const hashHex = await sha256Hex(sessionId);
-    const shard = parseInt(hashHex.slice(0, 2), 16) % SHARD_COUNT;
+    const [shardHash, hashedKey] = await Promise.all([sha256Hex(sessionId), sha256Hex(replayKey)]);
+    const shard = parseInt(shardHash.slice(0, 2), 16) % SHARD_COUNT;
     const id = env.REPLAY_GUARD.idFromName(`shard-${shard}`);
     const stub = env.REPLAY_GUARD.get(id);
 
     const res = await stub.fetch('https://replay-guard.internal/check', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ key: replayKey, ttlMs }),
+      body: JSON.stringify({ key: hashedKey, ttlMs }),
     });
 
     if (res.status === 409) return 'replay';

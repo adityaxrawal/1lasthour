@@ -4,58 +4,60 @@ interface MemEntry<T> {
   lastAccess: number;
 }
 
-const MAX_ENTRIES = 150;
-const memCache = new Map<string, MemEntry<unknown>>();
-const inFlight = new Map<string, Promise<unknown>>();
-
-function memGet<T>(key: string): T | null {
-  const entry = memCache.get(key) as MemEntry<T> | undefined;
-  if (!entry) return null;
-  const now = Date.now();
-  if (now > entry.expiresAt) {
-    memCache.delete(key);
-    return null;
-  }
-  entry.lastAccess = now;
-  return entry.value;
-}
-
-function memSet<T>(key: string, value: T, ttlSeconds: number): void {
-  const now = Date.now();
-  if (memCache.size >= MAX_ENTRIES && !memCache.has(key)) {
-    let oldestKey: string | null = null;
-    let oldestTime = Infinity;
-    for (const [k, v] of memCache) {
-      if (v.lastAccess < oldestTime) {
-        oldestTime = v.lastAccess;
-        oldestKey = k;
-      }
-    }
-    if (oldestKey !== null) memCache.delete(oldestKey);
-  }
-  memCache.set(key, {
-    value,
-    expiresAt: now + ttlSeconds * 1000,
-    lastAccess: now,
-  });
+export interface IsolateCache {
+  get: <T>(key: string) => T | null;
+  set: <T>(key: string, value: T, ttlSeconds: number) => void;
+  getOrSet: <T>(key: string, fetcher: () => Promise<T>, ttlSeconds: number) => Promise<T>;
+  size: () => number;
+  clear: () => void;
 }
 
 /**
- * Bounded per-isolate LRU cache with in-flight promise coalescing.
+ * Creates a bounded per-isolate LRU cache with in-flight promise coalescing.
  * IMPORTANT: Only store raw DB results BEFORE watermarking/encryption!
- * (caches.default is a silent no-op on *.workers.dev, and KV Free caps writes at 1,000/day.)
  */
-export const isolateCache = {
-  get<T>(key: string): T | null {
-    return memGet<T>(key);
-  },
+export function createIsolateCache(maxEntries: number): IsolateCache {
+  const memCache = new Map<string, MemEntry<unknown>>();
+  const inFlight = new Map<string, Promise<unknown>>();
 
-  set<T>(key: string, value: T, ttlSeconds: number): void {
-    memSet(key, value, ttlSeconds);
-  },
+  const get = <T>(key: string): T | null => {
+    const entry = memCache.get(key) as MemEntry<T> | undefined;
+    if (!entry) return null;
+    const now = Date.now();
+    if (now > entry.expiresAt) {
+      memCache.delete(key);
+      return null;
+    }
+    entry.lastAccess = now;
+    return entry.value;
+  };
 
-  async getOrSet<T>(key: string, fetcher: () => Promise<T>, ttlSeconds: number): Promise<T> {
-    const cached = memGet<T>(key);
+  const set = <T>(key: string, value: T, ttlSeconds: number): void => {
+    const now = Date.now();
+    if (memCache.size >= maxEntries && !memCache.has(key)) {
+      let oldestKey: string | null = null;
+      let oldestTime = Infinity;
+      for (const [k, v] of memCache) {
+        if (v.lastAccess < oldestTime) {
+          oldestTime = v.lastAccess;
+          oldestKey = k;
+        }
+      }
+      if (oldestKey !== null) memCache.delete(oldestKey);
+    }
+    memCache.set(key, {
+      value,
+      expiresAt: now + ttlSeconds * 1000,
+      lastAccess: now,
+    });
+  };
+
+  const getOrSet = async <T>(
+    key: string,
+    fetcher: () => Promise<T>,
+    ttlSeconds: number,
+  ): Promise<T> => {
+    const cached = get<T>(key);
     if (cached !== null) return cached;
 
     const existing = inFlight.get(key) as Promise<T> | undefined;
@@ -64,7 +66,7 @@ export const isolateCache = {
     const promise = fetcher()
       .then((value) => {
         if (value !== null && value !== undefined) {
-          memSet(key, value, ttlSeconds);
+          set(key, value, ttlSeconds);
         }
         return value;
       })
@@ -74,10 +76,23 @@ export const isolateCache = {
 
     inFlight.set(key, promise);
     return promise;
-  },
+  };
 
-  clear(): void {
-    memCache.clear();
-    inFlight.clear();
-  },
-};
+  return {
+    get,
+    set,
+    getOrSet,
+    size: () => memCache.size,
+    clear: () => {
+      memCache.clear();
+      inFlight.clear();
+    },
+  };
+}
+
+/**
+ * Separate bounded pools so high-cardinality search queries can NEVER evict
+ * cached topics and modules (10 + 97 + 1 = 108 Level 1 keys fit permanently).
+ */
+export const contentCache = createIsolateCache(200);
+export const searchCache = createIsolateCache(100);

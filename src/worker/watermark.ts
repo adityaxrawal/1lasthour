@@ -34,22 +34,34 @@ export function watermarkText(text: string, sessionId: string): string {
 }
 
 /**
- * Identity/routing keys that MUST NOT be watermarked so URL segments stay clean.
+ * Non-prose keys that MUST NOT be watermarked:
+ * - identity/routing keys (keeps URL segments clean)
+ * - LaTeX / formula / CSS / icon / badge keys (prevents invisible chars in KaTeX & UI styling)
  */
 const SKIP_WATERMARK_KEYS = new Set([
   'id',
   'topicId',
   'moduleId',
   'losId',
+  'losCode',
   'slug',
   'level',
   'sortOrder',
   'studyHours',
+  'studyTime',
+  'shortTitle',
   'weight',
   'number',
   'isPublished',
   'createdAt',
   'updatedAt',
+  'latex',
+  'formulaText',
+  'icon',
+  'iconName',
+  'color',
+  'conceptType',
+  'type',
 ]);
 
 export function watermarkContent<T>(content: T, sessionId: string): T {

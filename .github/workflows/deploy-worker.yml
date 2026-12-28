@@ -37,6 +37,7 @@ jobs:
     env:
       TARGET_ENV: ${{ (github.event.inputs.environment == 'production' || (github.event_name == 'push' && github.ref_name == 'prod-be')) && 'production' || 'staging' }}
       TARGET_DB: ${{ (github.event.inputs.environment == 'production' || (github.event_name == 'push' && github.ref_name == 'prod-be')) && 'lasthour-db-prod' || 'lasthour-db-staging' }}
+      TARGET_URL: ${{ (github.event.inputs.environment == 'production' || (github.event_name == 'push' && github.ref_name == 'prod-be')) && 'https://lasthour-api.ar-adityarawal.workers.dev' || 'https://lasthour-api-staging.ar-adityarawal.workers.dev' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -51,39 +52,64 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
+        timeout-minutes: 5
         run: pnpm install --frozen-lockfile
 
       - name: Secret scan
+        timeout-minutes: 3
         run: pnpm run check:secrets
 
       - name: Circular dependency check
+        timeout-minutes: 3
         run: pnpm run check:circular
 
       - name: Format check
+        timeout-minutes: 3
         run: pnpm run format:check
 
       - name: ESLint
+        timeout-minutes: 3
         run: pnpm run lint
 
       - name: Generate Worker types & TypeScript check
+        timeout-minutes: 3
         run: |
           pnpm run cf:types
           pnpm run typecheck:worker
 
       - name: Run Worker tests
+        timeout-minutes: 5
         run: pnpm exec vitest run tests/worker/worker.test.ts
 
       - name: Verify Wrangler bundle (dry-run)
+        timeout-minutes: 3
         run: pnpm exec wrangler deploy --env "${TARGET_ENV}" --dry-run
 
       - name: Apply D1 schema migrations (additive schema-before-code)
+        timeout-minutes: 5
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: pnpm exec wrangler d1 migrations apply "${TARGET_DB}" --remote --env "${TARGET_ENV}"
+        run: pnpm exec wrangler d1 migrations apply "${TARGET_DB}" --remote --env "${TARGET_ENV}" -y
 
       - name: Deploy Worker
+        timeout-minutes: 5
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: pnpm exec wrangler deploy --env "${TARGET_ENV}"
+
+      - name: Post-deploy smoke test
+        timeout-minutes: 2
+        run: |
+          for i in 1 2 3 4 5; do
+            BODY="$(curl -fsS --max-time 10 "${TARGET_URL}/api/v1/health/ready" || true)"
+            if echo "$BODY" | grep -q '"database":"ok"'; then
+              echo "Smoke test passed: $BODY"
+              exit 0
+            fi
+            echo "Attempt $i failed ($BODY); retrying in 3s..."
+            sleep 3
+          done
+          echo "::error::Post-deploy smoke test failed for ${TARGET_URL}/api/v1/health/ready"
+          exit 1

@@ -28,14 +28,30 @@ export interface WorkerRequestMeta {
   requestId: string;
 }
 
+const TIMESTAMP_MS_RE = /^\d{13}$/;
+const HEX_64_RE = /^[0-9a-f]{64}$/;
+const REQUEST_ID_RE = /^[a-zA-Z0-9-]{8,64}$/;
+const MAX_SESSION_ID_LEN = 200;
+const MAX_NONCE_LEN = 128;
+
+export function resolveRequestId(rawHeader: string | undefined): string {
+  if (rawHeader && REQUEST_ID_RE.test(rawHeader)) return rawHeader;
+  return crypto.randomUUID();
+}
+
 /**
  * Reads client IP strictly from CF-Connecting-IP (Cloudflare strips client-spoofed values).
- * Falls back to 'local' only in non-production environments (e.g. local wrangler dev).
+ * Falls back to '127.0.0.1' only in non-production environments (e.g. local wrangler dev).
  */
-export function getClientIp(c: Context, config: ValidatedWorkerConfig): string {
+export function getClientIp(
+  c: Context,
+  config: ValidatedWorkerConfig,
+  logger?: WorkerLogger,
+): string {
   const cfIp = c.req.header('cf-connecting-ip');
   if (cfIp && cfIp.trim().length > 0) return cfIp.trim();
   if (config.NODE_ENV !== 'production') return '127.0.0.1';
+  logger?.warn({ event: 'MISSING_CF_CONNECTING_IP' }, 'CF-Connecting-IP absent in production');
   return 'unknown';
 }
 
@@ -141,19 +157,29 @@ export async function verifyBrowserSession(
     return c.json({ error: 'Unauthorized: Missing X-Requested-With' }, 401);
   }
 
-  // 3. Required session headers
+  // 3. Required session headers + strict length/format caps (protects 10ms CPU cap)
   const sessionId = c.req.header('x-session-id');
   const nonce = c.req.header('x-nonce');
   const timestampStr = c.req.header('x-timestamp');
   const signature = c.req.header('x-request-signature');
+  const sessionKey = c.req.header('x-session-key');
 
   if (!sessionId || !nonce || !timestampStr || !signature) {
     return c.json({ error: 'Unauthorized: Missing session headers' }, 401);
   }
+  if (
+    sessionId.length > MAX_SESSION_ID_LEN ||
+    nonce.length > MAX_NONCE_LEN ||
+    !TIMESTAMP_MS_RE.test(timestampStr) ||
+    !HEX_64_RE.test(signature) ||
+    (sessionKey !== undefined && sessionKey.length > MAX_NONCE_LEN)
+  ) {
+    return c.json({ error: 'Unauthorized: Invalid header format' }, 401);
+  }
 
   // 4. Timestamp freshness window
   const timestamp = Number(timestampStr);
-  if (!Number.isInteger(timestamp) || Math.abs(Date.now() - timestamp) > meta.config.TOKEN_TTL_MS) {
+  if (Math.abs(Date.now() - timestamp) > meta.config.TOKEN_TTL_MS) {
     return c.json({ error: 'Unauthorized: Request expired' }, 401);
   }
 
@@ -163,10 +189,15 @@ export async function verifyBrowserSession(
     return c.json({ error: 'Unauthorized: Invalid session' }, 401);
   }
   const [uuid, expiresAtStr, tokenFpHash, proof] = parts as [string, string, string, string];
-  const expiresAt = Number(expiresAtStr);
-  if (!uuid || !Number.isInteger(expiresAt) || !tokenFpHash || !proof) {
+  if (
+    !uuid ||
+    !TIMESTAMP_MS_RE.test(expiresAtStr) ||
+    !HEX_64_RE.test(tokenFpHash) ||
+    !HEX_64_RE.test(proof)
+  ) {
     return c.json({ error: 'Unauthorized: Invalid session' }, 401);
   }
+  const expiresAt = Number(expiresAtStr);
 
   const expectedProof = await hmacSha256Hex(
     meta.config.SESSION_SECRET,
@@ -233,7 +264,7 @@ export async function buildRequestMeta(
   logger: WorkerLogger,
   requestId: string,
 ): Promise<WorkerRequestMeta> {
-  const ip = getClientIp(c, config);
+  const ip = getClientIp(c, config, logger);
   const ipHash = await hashIp(ip, config.IP_SALT);
   return { config, logger, ip, ipHash, requestId };
 }

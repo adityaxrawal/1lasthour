@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "lasthour-api",
+  "name": "lasthour-api-local",
   "main": "src/worker.ts",
   "compatibility_date": "2026-12-28",
   "compatibility_flags": ["nodejs_compat"],
@@ -72,6 +72,8 @@
   "env": {
     "staging": {
       "name": "lasthour-api-staging",
+      "workers_dev": true,
+      "preview_urls": false,
       "observability": {
         "enabled": true,
         "logs": { "enabled": true, "head_sampling_rate": 1 },
@@ -125,6 +127,8 @@
     },
     "production": {
       "name": "lasthour-api",
+      "workers_dev": true,
+      "preview_urls": false,
       "observability": {
         "enabled": true,
         "logs": { "enabled": true, "head_sampling_rate": 1 },
