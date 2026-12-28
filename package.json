@@ -26,6 +26,7 @@
     "lint:fix": "eslint src --fix",
     "typecheck": "tsc --noEmit",
     "typecheck:build": "tsc --noEmit -p tsconfig.build.json",
+    "typecheck:worker": "tsc --noEmit -p tsconfig.worker.json",
     "validate:env": "tsx scripts/validate-env.ts",
     "format:check": "prettier --check \"src/**/*.{ts,js,json}\"",
     "format:fix": "prettier --write \"src/**/*.{ts,js,json}\"",
@@ -36,6 +37,11 @@
     "check:secrets": "secretlint \"**/*\"",
     "preflight:local": "node scripts/validate.js",
     "preflight:ci": "node scripts/validate.js --ci",
+    "cf:types": "wrangler types",
+    "cf:dev": "wrangler dev",
+    "cf:dry-run:staging": "wrangler deploy --env staging --dry-run",
+    "cf:dry-run:prod": "wrangler deploy --env production --dry-run",
+    "cf:seed:gen": "mkdir -p scripts/generated && tsx scripts/generate-d1-seed.ts > scripts/generated/seed-level1.sql",
     "prepare": "husky"
   },
   "dependencies": {
@@ -46,6 +52,7 @@
     "@fastify/rate-limit": "10.3.0",
     "dotenv": "16.5.0",
     "fastify": "5.12.10",
+    "hono": "^5.0.6",
     "ioredis": "5.4.2",
     "pg": "8.13.3",
     "pino": "9.7.0",
@@ -53,6 +60,8 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "^0.23.0",
+    "@cloudflare/workers-types": "^5.20261223.1",
     "@eslint/js": "9.28.0",
     "@secretlint/secretlint-rule-preset-recommend": "^13.0.2",
     "@types/node": "22.15.29",
@@ -72,7 +81,8 @@
     "tsx": "4.19.4",
     "typescript": "5.8.3",
     "typescript-eslint": "8.33.1",
-    "vitest": "4.1.8"
+    "vitest": "4.1.8",
+    "wrangler": "^4.177.0"
   },
   "lint-staged": {
     "src/**/*.{ts,js}": [
@@ -85,7 +95,7 @@
   },
   "pnpm": {
     "overrides": {
-      "esbuild": "0.25.5",
+      "esbuild": "0.28.2",
       "fast-uri": "^3.1.9",
       "find-my-way": "^9.11.0"
     }
