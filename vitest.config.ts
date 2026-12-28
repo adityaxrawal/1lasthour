@@ -1,7 +1,4 @@
 import { defineConfig } from 'vitest/config';
-import { config } from 'dotenv';
-
-config({ path: '.env.test' });
 
 export default defineConfig({
   test: {
@@ -9,6 +6,7 @@ export default defineConfig({
     environment: 'node',
     coverage: {
       provider: 'v8',
+      include: ['src/worker.ts', 'src/worker/**/*.ts'],
       thresholds: {
         branches: 70,
         functions: 80,
