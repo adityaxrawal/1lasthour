@@ -114,3 +114,10 @@ desktop.ini
 # ==============================================================================
 local/
 data/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.wrangler/
+migrations/seed-*.sql
+scripts/generated/
+supabase/
