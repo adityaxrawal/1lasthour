@@ -1,6 +1,6 @@
 {
-  "ignoreCommand": "if [ \"$VERCEL_GIT_COMMIT_REF\" == \"prod-fe\" ]; then exit 1; else exit 0; fi",
-  "installCommand": "corepack enable pnpm && pnpm install",
+  "ignoreCommand": "if [ \"$VERCEL_GIT_COMMIT_REF\" = \"prod-fe\" ]; then exit 1; else exit 0; fi",
+  "installCommand": "corepack enable pnpm && pnpm install --frozen-lockfile",
   "buildCommand": "pnpm run build",
   "rewrites": [
     {
