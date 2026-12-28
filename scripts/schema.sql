@@ -98,3 +98,33 @@ CREATE TABLE IF NOT EXISTS formulas (
 
 CREATE INDEX IF NOT EXISTS idx_formulas_los ON formulas(los_id, module_id, topic_id);
 
+-- ═══════════════════════════════════════════════════════════════
+-- FUNCTION: rls_auto_enable
+-- ═══════════════════════════════════════════════════════════════
+CREATE OR REPLACE FUNCTION public.rls_auto_enable()
+RETURNS event_trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  obj record;
+BEGIN
+  FOR obj IN SELECT * FROM pg_event_trigger_ddl_commands() WHERE command_tag = 'CREATE TABLE'
+  LOOP
+    EXECUTE format('ALTER TABLE %I.%I ENABLE ROW LEVEL SECURITY;', obj.schema_name, obj.object_identity);
+  END LOOP;
+END;
+$$;
+
+-- Secure the function by revoking public execute privileges
+REVOKE EXECUTE ON FUNCTION public.rls_auto_enable() FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.rls_auto_enable() FROM anon;
+REVOKE EXECUTE ON FUNCTION public.rls_auto_enable() FROM authenticated;
+
+-- Event trigger to execute the function on CREATE TABLE
+DROP EVENT TRIGGER IF EXISTS rls_auto_enable_trigger;
+CREATE EVENT TRIGGER rls_auto_enable_trigger
+ON ddl_command_end
+WHEN TAG IN ('CREATE TABLE')
+EXECUTE FUNCTION public.rls_auto_enable();
