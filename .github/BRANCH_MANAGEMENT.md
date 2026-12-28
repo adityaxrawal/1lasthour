@@ -1,30 +1,31 @@
 # Branch Management & Protection Guide
 
-To ensure high code quality and prevent accidental direct commits to critical branches, we follow a strict Pull Request (PR) workflow for `dev-fe` and `prod-fe`.
+Direct pushes, force-pushes, branch deletions, and branch creations are strictly blocked on all protected backend branches (`dev-be`, `prod-be`) with **zero bypass actors** (including repository admins).
 
-## GitHub Configuration (Action Required)
+Because backend and frontend live on orphan branches in the same repository (`adityaxrawal/1lasthour`), protection is enforced by the dedicated **Backend Branch Push Protection** GitHub Ruleset so status checks never deadlock across stacks.
 
-As the repository owner, please follow these steps on GitHub to enforce this management:
+## Active Ruleset: Backend Branch Push Protection (`dev-be`, `prod-be`)
 
-### 1. Enable Branch Protection
-1. Go to your repository on GitHub.
-2. Click **Settings** > **Branches**.
-3. Under **Branch protection rules**, click **Add rule**.
-4. **Branch name pattern**: `prod-fe` (and repeat for `dev-fe`).
-5. Check the following options:
-   - [x] **Require a pull request before merging**: This prevents direct commits.
-   - [x] **Require approvals**: Set "Required number of approvals before merging" to **1**.
-   - [x] **Restrict who can push to matching branches**: Ensure only authorized users/apps (like yourself) can merge, but NO ONE can push directly.
-   - [x] **Require status checks to pass before merging**: Select `Build and Test` (from `ci.yml`). This ensures only passing code enters these branches.
+- **Enforcement**: Active
+- **Bypass actors**: None (no one can push directly or bypass checks)
+- **Rules**:
+  - Restrict creations, updates, and deletions
+  - Block force pushes (`non_fast_forward`)
+  - Require linear history (`squash` or `rebase` merges only)
+  - Require a pull request before merging (`required_review_thread_resolution: true`, `dismiss_stale_reviews_on_push: true`)
+  - Require status checks to pass and branch to be up to date (`strict_required_status_checks_policy: true`):
+    - `CI Pipeline Passed` (gates `static-analysis`, `typecheck`, `test`, `security`, and `build`)
 
-### 2. Code Owners
-The `.github/CODEOWNERS` file is already configured to automatically request a review from `@adityaxrawal` for all changes.
+> **Note for solo maintainer vs team**: `required_approving_review_count` is currently `0` so the solo owner can merge their own PRs after CI passes (GitHub forbids self-approval). When adding a second reviewer, set `required_approving_review_count: 1` and enable `require_code_owner_review: true`.
 
-## Workflow
+## Code Owners
 
-1. **Create a Feature Branch**: `git checkout -b feature/your-feature-name`
-2. **Commit Changes**: Follow the project style guidelines.
-3. **Push to GitHub**: `git push origin feature/your-feature-name`
-4. **Open a Pull Request**: Targeted at `dev-fe` (for development) or `prod-fe` (for production).
-5. **CI Checks**: Wait for the GitHub Actions (`ci.yml`) to pass.
-6. **Review & Approval**: Only `@adityaxrawal` can approve and merge the PR.
+`.github/CODEOWNERS` assigns ownership to `@adityaxrawal`.
+
+## Standard Workflow
+
+1. Create a feature branch off `dev-be`: `git checkout -b feat/your-change dev-be`
+2. Commit changes and push the feature branch: `git push -u origin feat/your-change`
+3. Open a Pull Request targeting `dev-be` (or `prod-be` for releases).
+4. Wait for `CI Pipeline Passed` to succeed and resolve any review threads.
+5. Merge via **Squash and merge** or **Rebase and merge** (feature branch is deleted automatically).

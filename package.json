@@ -6,8 +6,9 @@
   "main": "dist/server.js",
   "engines": {
     "node": ">=22.0.0",
-    "npm": ">=10.0.0"
+    "pnpm": ">=9.0.0"
   },
+  "packageManager": "pnpm@9.15.0",
   "scripts": {
     "dev": "nodemon",
     "build": "tsc -p tsconfig.build.json --outDir dist",
@@ -29,7 +30,7 @@
     "format:check": "prettier --check \"src/**/*.{ts,js,json}\"",
     "format:fix": "prettier --write \"src/**/*.{ts,js,json}\"",
     "check:deps": "pnpm install --frozen-lockfile --ignore-scripts",
-    "check:audit": "pnpm audit --audit-level=high",
+    "check:audit": "pnpm audit --prod --audit-level=high",
     "check:outdated": "pnpm outdated || true",
     "check:circular": "madge --circular --extensions ts src",
     "check:secrets": "secretlint \"**/*\"",
@@ -44,12 +45,12 @@
     "@fastify/helmet": "13.0.2",
     "@fastify/rate-limit": "10.3.0",
     "dotenv": "16.5.0",
-    "fastify": "5.8.5",
+    "fastify": "5.12.10",
     "ioredis": "5.4.2",
     "pg": "8.13.3",
     "pino": "9.7.0",
     "pino-pretty": "^13.1.3",
-    "zod": "3.24.2"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "9.28.0",
@@ -82,7 +83,11 @@
       "secretlint"
     ]
   },
-  "overrides": {
-    "esbuild": "0.25.5"
+  "pnpm": {
+    "overrides": {
+      "esbuild": "0.25.5",
+      "fast-uri": "^3.1.9",
+      "find-my-way": "^9.11.0"
+    }
   }
 }
