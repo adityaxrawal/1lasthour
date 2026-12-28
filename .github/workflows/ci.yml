@@ -9,91 +9,99 @@ on:
     branches:
       - prod-fe
       - dev-fe
-  workflow_dispatch: # Added to allow manual operational execution
+  workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/prod-fe' }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  NODE_VERSION: '22.x'
-  PNPM_VERSION: '9.15.0'
+  NODE_VERSION: '22.14.0'
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   static-analysis:
     name: Code Quality & Security
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
 
       - uses: pnpm/action-setup@fe02b34f77f8bc703788d5817da081398fad5dd2 # v4.0.0
-        with:
-          version: ${{ env.PNPM_VERSION }}
 
       - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
 
-      - run: pnpm install --frozen-lockfile
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
         timeout-minutes: 5
 
-      - run: pnpm run check:secrets
+      - name: Check for secrets
+        run: pnpm run check:secrets
 
-      # CRITICAL FIX: Removed the fallback echo to ensure pipeline fails on bad types
-      - name: Run Typecheck
+      - name: Run typecheck
         run: pnpm run typecheck
 
-      # Note: Includes github.sha to intentionally cause a primary key miss,
-      # forcing actions/cache to save the updated incremental cache post-run.
-      - name: Restore ESLint Cache
+      # Includes github.sha to cause a primary key miss and persist updated cache post-run.
+      - name: Restore ESLint cache
         uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57 # v4.2.0
         with:
           path: .eslintcache
-          key: eslintcache-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          key: eslintcache-${{ runner.os }}-${{ env.NODE_VERSION }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
           restore-keys: |
-            eslintcache-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+            eslintcache-${{ runner.os }}-${{ env.NODE_VERSION }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
-      - run: pnpm run format:check
-      - run: pnpm run lint
-      - run: pnpm audit --prod --audit-level=high
+      - name: Check formatting
+        run: pnpm run format:check
+
+      - name: Run ESLint
+        run: pnpm run lint
+
+      - name: Run pnpm production audit
+        run: pnpm audit --prod --audit-level=high
 
       - name: Run OSV-Scanner
         uses: google/osv-scanner-action/osv-scanner-action@19ec1116569a47416e11a45848722b1af31a857b # v1.9.0
         with:
           scan-args: |-
             -r
-            .
+            --lockfile=pnpm-lock.yaml
 
   test:
     name: Unit Tests
     runs-on: ubuntu-latest
-    # HIGH PRIORITY FIX: Removed needs: static-analysis to allow parallel execution
     timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@fe02b34f77f8bc703788d5817da081398fad5dd2
-        with:
-          version: ${{ env.PNPM_VERSION }}
-      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af
+
+      - uses: pnpm/action-setup@fe02b34f77f8bc703788d5817da081398fad5dd2 # v4.0.0
+
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
 
-      - run: pnpm install --frozen-lockfile
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+        timeout-minutes: 5
 
-      - run: pnpm run test:ci
+      - name: Run unit tests with coverage
+        run: pnpm run test:ci
 
-      - if: always()
-        uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882 # v4.4.3
         with:
           name: coverage-report
           path: coverage/
@@ -102,36 +110,36 @@ jobs:
   build:
     name: Build & Artifact Validation
     runs-on: ubuntu-latest
-    # HIGH PRIORITY FIX: Removed needs: static-analysis
     timeout-minutes: 15
     permissions:
       contents: read
       id-token: write
       attestations: write
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@fe02b34f77f8bc703788d5817da081398fad5dd2
-        with:
-          version: ${{ env.PNPM_VERSION }}
-      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af
+
+      - uses: pnpm/action-setup@fe02b34f77f8bc703788d5817da081398fad5dd2 # v4.0.0
+
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
 
-      - run: pnpm install --frozen-lockfile
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+        timeout-minutes: 5
 
-      # Note: Includes github.sha to facilitate incremental Vite caching
-      - name: Restore Vite Cache
+      - name: Restore Vite cache
         uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57 # v4.2.0
         with:
           path: node_modules/.vite
-          key: vitecache-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          key: vitecache-${{ runner.os }}-${{ env.NODE_VERSION }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
           restore-keys: |
-            vitecache-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+            vitecache-${{ runner.os }}-${{ env.NODE_VERSION }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
-      - name: Validate Environment Config
+      - name: Validate environment config
         run: pnpm run check:env
         env:
           CI: true
@@ -139,7 +147,7 @@ jobs:
           VITE_ENV: ci
           VITE_REQUEST_KEY: 'dummy-key'
 
-      # HIGH PRIORITY FIX: Provide runtime placeholders instead of baking PROD secrets into CI builds
+      # Provide runtime placeholders instead of baking production secrets into CI builds.
       - name: Build application
         run: pnpm run build
         env:
@@ -148,14 +156,18 @@ jobs:
           VITE_ENV: '__ENV_PLACEHOLDER__'
           VITE_REQUEST_KEY: '__REQUEST_KEY_PLACEHOLDER__'
 
-      - run: pnpm run check:bundle
+      - name: Check bundle size
+        run: pnpm run check:bundle
 
+      # Only attest merged commits on push (avoids fork PR OIDC restrictions).
       - name: Generate Build Provenance (SLSA Level 3)
-        uses: actions/attest-build-provenance@1c608d11d69870c2092266b3f9a6f3abbf17002c
+        if: github.event_name == 'push'
+        uses: actions/attest-build-provenance@1c608d11d69870c2092266b3f9a6f3abbf17002c # v1.4.3
         with:
           subject-path: 'dist/'
 
-      - uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882
+      - name: Upload build artifact
+        uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882 # v4.4.3
         with:
           name: dist-artifact
           path: dist/
@@ -166,38 +178,47 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@fe02b34f77f8bc703788d5817da081398fad5dd2
-        with:
-          version: ${{ env.PNPM_VERSION }}
-      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af
+
+      - uses: pnpm/action-setup@fe02b34f77f8bc703788d5817da081398fad5dd2 # v4.0.0
+
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
 
-      - uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+        timeout-minutes: 5
+
+      - name: Download build artifact
+        uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4.1.8
         with:
           name: dist-artifact
           path: dist/
 
-      - run: pnpm run lighthouse
+      - name: Run Lighthouse CI
+        run: pnpm run lighthouse
 
   ci-success:
     name: CI Success (Gatekeeper)
     runs-on: ubuntu-latest
     if: always()
     needs: [static-analysis, test, build, lighthouse]
+    timeout-minutes: 5
+    permissions: {}
     steps:
       - name: Check workflow status
-        # Evaluates failure or cancellation. Removes 'skipped' to allow future conditional path filtering.
-        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        # Fail-closed: fail if any required job failed, was cancelled, or was unexpectedly skipped.
+        if: ${{ needs.static-analysis.result != 'success' || needs.test.result != 'success' || needs.build.result != 'success' || needs.lighthouse.result != 'success' }}
         run: |
-          echo "::error::One or more required jobs failed or were cancelled."
+          echo "::error::One or more required jobs did not succeed (static-analysis=${{ needs.static-analysis.result }}, test=${{ needs.test.result }}, build=${{ needs.build.result }}, lighthouse=${{ needs.lighthouse.result }})."
           exit 1
 
-      - name: Gate Success
-        run: echo "All checks passed successfully!"
+      - name: Gate success
+        run: echo "All required frontend checks passed."
