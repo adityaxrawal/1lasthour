@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import React, { useState, useEffect, memo } from 'react';
 import { useLocation, useSearchParams, Link, useNavigate } from 'react-router-dom';
 
+import { ROUTES } from '@/config/routes';
 import { useBreadcrumbs } from '@/hooks/useBreadcrumbs';
 
 import { DesktopNav } from './components/DesktopNav';
@@ -14,7 +15,7 @@ const LandingNav = memo(function LandingNav({ navLinks, handleScrollTo }) {
   const navigate = useNavigate();
 
   return (
-    <div className="hidden items-center gap-8 md:flex">
+    <div className="hidden items-center gap-5 whitespace-nowrap md:flex lg:gap-8">
       {navLinks.map((link) => {
         if (link.path) {
           const isActive = location.pathname === link.path;
@@ -61,9 +62,7 @@ LandingNav.propTypes = {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-function useIsLanding(pathname) {
-  return pathname === '/' || pathname === '/landing' || pathname === '/about-exam';
-}
+const LANDING_PATHS = new Set(['/', '/landing', '/about-exam', ROUTES.STUDY_GUIDE]);
 
 function useSearchHandling(setSearchParams) {
   return (e) => {
@@ -87,7 +86,7 @@ const GlobalHeader = memo(function GlobalHeader({ navLinks = [], onScrollTo = ()
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const isLanding = useIsLanding(location.pathname);
+  const isLanding = LANDING_PATHS.has(location.pathname);
   const breadcrumbs = useBreadcrumbs();
   const handleSearch = useSearchHandling(setSearchParams);
 

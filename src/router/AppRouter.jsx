@@ -4,12 +4,14 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Layout from '@/components/layout/Layout';
 import ScrollToTop from '@/components/layout/ScrollToTop';
 import { Loader } from '@/components/ui';
+import { ROUTES } from '@/config/routes';
 import { useProtection } from '@/hooks/useProtection';
 import { enforceHumanBrowser } from '@/lib/botDetection';
 
 // Lazy-loaded pages — each imports directly for proper code splitting
 const LandingPage = lazy(() => import('@/features/landing/pages/LandingPage'));
 const AboutExamPage = lazy(() => import('@/features/cfa/pages/AboutExamPage/AboutExamPage'));
+const StudyGuidePage = lazy(() => import('@/features/study-guide/pages/StudyGuidePage'));
 const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPage'));
 const CFAPage = lazy(() => import('@/features/cfa/pages/CFAPage'));
 // CFALevel1Page is the shared level index layout for Levels I, II, and III
@@ -44,6 +46,7 @@ export function AppRouter() {
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/about-exam" element={<AboutExamPage />} />
+          <Route path={ROUTES.STUDY_GUIDE} element={<StudyGuidePage />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
           <Route element={<Layout />}>

@@ -9,6 +9,7 @@ export const ROUTES = {
   HOME: '/',
   DASHBOARD: '/dashboard',
   THEME_DEMO: '/theme-demo',
+  STUDY_GUIDE: '/study-guide',
 
   // CFA Routes
   CFA: '/cfa',
