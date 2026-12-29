@@ -37,8 +37,8 @@ vi.mock('./components/ModuleSidebar', () => ({
   ModuleSidebar: () => <div data-testid="module-sidebar">Sidebar</div>,
 }));
 
-vi.mock('./components/MainContent', () => ({
-  MainContent: () => <div data-testid="main-content">Main Content</div>,
+vi.mock('./components/ModuleContent', () => ({
+  ModuleContent: () => <div data-testid="main-content">Main Content</div>,
 }));
 
 describe('ModulePage', () => {
