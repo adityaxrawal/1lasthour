@@ -88,7 +88,7 @@ const cardSchema = z
 export const deckSchema = z.strictObject({
   topicId: id,
   moduleId: id,
-  curriculumYear: z.number().int().min(2026).max(2100),
+  curriculumYear: z.number().int().min(2024).max(2100),
   /** Students see a deck only once it is approved and set to live. */
   status: z.enum(['draft', 'live']),
   cards: z.array(cardSchema).min(1),
