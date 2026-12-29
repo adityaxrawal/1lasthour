@@ -120,4 +120,3 @@ data/
 .wrangler/
 migrations/seed-*.sql
 scripts/generated/
-supabase/
