@@ -219,11 +219,10 @@ pnpm preview   # Preview the production build locally
 
 All variables are prefixed with `VITE_` to be exposed to the browser via Vite's import.meta.env.
 
-| Variable            | Required | Description                                                             |
-| ------------------- | -------- | ----------------------------------------------------------------------- |
-| `VITE_ENV`          | Yes      | Runtime environment — `development` or `production`                     |
-| `VITE_API_BASE_URL` | Yes      | Base URL for the Fastify backend API (e.g. `https://api.1lasthour.com`) |
-| `VITE_REQUEST_KEY`  | Yes      | Seed key used during session initialisation                             |
+| Variable            | Required | Description                                                                                           |
+| ------------------- | -------- | ----------------------------------------------------------------------------------------------------- |
+| `VITE_ENV`          | Yes      | Runtime environment — `development` or `production`                                                   |
+| `VITE_API_BASE_URL` | Yes      | Base URL for the Cloudflare Workers backend API (e.g. `https://lasthour-api.ar-adityarawal.workers.dev/api/v1`) |
 
 See `.env.example` for the full template. **Never commit `.env` files.**
 
@@ -288,7 +287,7 @@ React Router v7 with lazy-loaded pages and a `<Suspense>` fallback spinner. Rout
 
 ### Data Fetching
 
-All CFA content is fetched from the Fastify backend API via **TanStack React Query**. The `signedFetch` client in `src/lib/signedFetch.js` handles:
+All CFA content is fetched from the Cloudflare Workers backend API via **TanStack React Query**. The `signedFetch` client in `src/lib/signedFetch.js` handles:
 
 1. Session initialisation — `GET /api/v1/session/init` → receives `{ sessionId, signature, expiresAt }`
 2. Per-request HMAC-SHA256 signing over `(sessionId + nonce + timestamp + path)` using the session signature as key
@@ -499,7 +498,7 @@ The application is deployed to **Vercel**.
 - Install command: `corepack enable pnpm && pnpm install`
 - `prod-fe` branch deployments are gated by the `ignoreCommand` (CI must pass first)
 
-Build-time secrets are **never baked** into CI artifacts. The Vite build uses placeholder values (`__API_URL_PLACEHOLDER__`, `__ENV_PLACEHOLDER__`, `__REQUEST_KEY_PLACEHOLDER__`) which are replaced at runtime by Vercel environment variables.
+Build-time secrets are **never baked** into CI artifacts. The Vite build uses placeholder values (`__API_URL_PLACEHOLDER__`, `__ENV_PLACEHOLDER__`) which are replaced at runtime by Vercel environment variables.
 
 ---
 
