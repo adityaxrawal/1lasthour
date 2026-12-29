@@ -2,7 +2,7 @@ import PropTypes from 'prop-types';
 import React, { memo } from 'react';
 import { Link } from 'react-router-dom';
 
-import { cfaTopicPath } from '@/config/routes';
+import { cfaTopicPath, ROUTES } from '@/config/routes';
 import { CFA_L1_TOPIC_KEYS } from '@/features/cfa/constants/level1TopicKeys';
 
 const FooterLinkItem = memo(function FooterLinkItem({ to, href, children }) {
@@ -70,7 +70,7 @@ const POPULAR_TOPICS = [
 const RESOURCES = [
   { href: 'https://www.cfainstitute.org', label: 'CFA Institute' },
   { to: '/about-exam', label: 'Exam Format' },
-  { to: '#study-guide', label: 'Study Guide' },
+  { to: ROUTES.STUDY_GUIDE, label: 'Study Guide' },
   { to: '#calculator-tips', label: 'Calculator Tips' },
 ];
 
