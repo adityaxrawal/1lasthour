@@ -23,7 +23,7 @@ function noDataImportPlugin() {
       if (source.includes('/data/') && source.endsWith('.json')) {
         throw new Error(
           `[SECURITY] Direct JSON data import blocked: "${source}" ` +
-          `in "${importer}". Fetch from the Fastify API instead.`
+          `in "${importer}". Fetch from the Cloudflare Worker API instead.`
         )
       }
       return null
