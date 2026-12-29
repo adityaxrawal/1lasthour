@@ -15,7 +15,7 @@ const LandingNav = memo(function LandingNav({ navLinks, handleScrollTo }) {
   const navigate = useNavigate();
 
   return (
-    <div className="hidden items-center gap-8 md:flex">
+    <div className="hidden items-center gap-5 whitespace-nowrap md:flex lg:gap-8">
       {navLinks.map((link) => {
         if (link.path) {
           const isActive = location.pathname === link.path;
