@@ -2,6 +2,8 @@
 
 > Your last hour before the exam. Make it count.
 
+**Live app:** [1lasthour.vercel.app](https://1lasthour.vercel.app)
+
 A modern, free, and beautifully designed study platform for CFA Level 1 candidates. Built with React 19 + Vite, it delivers the complete CFA Level 1 curriculum — every topic, every module, every Learning Outcome Statement (LOS) — with key concepts and formulas rendered in a clean, searchable interface.
 
 ---
@@ -51,7 +53,7 @@ The platform is intentionally free, requires no account, and is optimised for bo
 | **Smart Global Search**        | Real-time search across topics, modules, concepts, and formulas                                   |
 | **Cheat Sheets**               | Quick-reference summaries for last-minute review                                                  |
 | **Dark / Light Mode**          | System-aware theme with manual toggle; persisted to localStorage                                  |
-| **Content Protection**         | Canvas-based text rendering, right-click blocking, HMAC-signed API requests, session watermarking |
+| **Anti-Scraping UX**           | Lightweight client-side friction (watermarking, rate limiting, HMAC-signed API requests)          |
 | **Exam Info Page**             | Dedicated About the Exam page covering structure, weights, passing scores, and timeline           |
 | **Responsive Design**          | Fully functional on mobile, tablet, and desktop                                                   |
 | **Zero Sign-up Required**      | Open the site and start studying immediately                                                      |
@@ -323,16 +325,11 @@ The design token system has three layers:
 
 The `ThemeProvider` reads from `localStorage` on mount, falls back to `prefers-color-scheme`, and writes back on every toggle. The `<html>` element receives a `dark` class, which activates all `.dark { ... }` overrides in `tokens.css`.
 
-### Content Protection
+### Anti-Scraping UX (Client-Side Deterrents)
 
-The platform implements several layers of content protection:
+To add modest friction against casual bulk scraping while keeping the app free and login-less, the frontend includes lightweight deterrents (canvas rendering, watermarking, and optional copy/shortcut friction). Because client-side checks are always bypassable in a browser, they are **not** a security boundary — actual API protection lives on the server via request signing, rate limits, and validation.
 
-- **`useProtection` hook** — Blocks right-click, copy, cut, drag, print shortcuts (F12, Ctrl+U, Ctrl+P, etc.), and DevTools detection via window size heuristics
-- **`ProtectedText` component** — Renders text to an HTML `<canvas>` with anti-OCR pixel noise and session watermarks to prevent automated text extraction
-- **`ProtectedBlock` component** — Transparent overlay that intercepts context menu and drag events on structured content
-- **`index.html` canvas blocker** — Overrides `HTMLCanvasElement.toDataURL` and `toBlob` at the earliest possible moment to prevent canvas data extraction
-- **`botDetection.js`** — Client-side heuristics to detect headless browsers (webdriver flag, PhantomJS globals, zero-dimension screens, Permissions API anomalies)
-- **HMAC-signed API requests** — All backend requests carry a per-request cryptographic signature; the backend rejects any unsigned or replayed request
+> Note: client-side shortcut blocking and canvas text rendering carry accessibility and copy-paste trade-offs; a future iteration may relax these for standard keyboard and screen-reader ergonomics.
 
 ---
 
