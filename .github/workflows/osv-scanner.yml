@@ -1,8 +1,8 @@
 name: OSV-Scanner
 
+# Manual on-demand scan. Scheduled crons only fire on the repo default branch (prod-fe);
+# backend PRs and pushes run advisory OSV-Scanner automatically inside ci.yml.
 on:
-  schedule:
-    - cron: '0 4 * * 1'
   workflow_dispatch:
 
 concurrency:

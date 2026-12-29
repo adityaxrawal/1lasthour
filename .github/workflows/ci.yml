@@ -20,6 +20,8 @@ concurrency:
 env:
   CI: true
   NODE_VERSION: '22.19.0'
+  WRANGLER_SEND_METRICS: 'false'
+  WRANGLER_HIDE_BANNER: 'true'
 
 jobs:
   static-analysis:
@@ -81,6 +83,9 @@ jobs:
 
       - name: Generate Worker types
         run: pnpm run cf:types
+
+      - name: Verify Worker types are up to date
+        run: git diff --exit-code worker-configuration.d.ts
 
       - name: Type check (Worker)
         run: pnpm run typecheck:worker

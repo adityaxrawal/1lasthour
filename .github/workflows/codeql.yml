@@ -1,12 +1,12 @@
 name: "CodeQL SAST Scan"
 
+# Scheduled crons only fire on the repo default branch (prod-fe);
+# backend branches run CodeQL on push, PR, and manual dispatch.
 on:
   push:
     branches: ["dev-be", "prod-be"]
   pull_request:
     branches: ["dev-be", "prod-be"]
-  schedule:
-    - cron: '30 2 * * 1'
   workflow_dispatch:
 
 concurrency:

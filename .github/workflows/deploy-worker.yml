@@ -17,14 +17,16 @@ on:
 
 permissions: {}
 
-# Serialize deploys per branch so migrations and Worker deploys never interleave.
+# Serialize deploys per target Cloudflare environment so migrations and deploys never interleave.
 concurrency:
-  group: cf-deploy-${{ github.event.inputs.environment || github.ref_name }}
+  group: cf-deploy-${{ (github.event.inputs.environment == 'production' || (github.event_name == 'push' && github.ref_name == 'prod-be')) && 'production' || 'staging' }}
   cancel-in-progress: false
 
 env:
   CI: true
   NODE_VERSION: '22.19.0'
+  WRANGLER_SEND_METRICS: 'false'
+  WRANGLER_HIDE_BANNER: 'true'
 
 jobs:
   deploy:
@@ -75,15 +77,31 @@ jobs:
         timeout-minutes: 3
         run: |
           pnpm run cf:types
+          git diff --exit-code worker-configuration.d.ts
           pnpm run typecheck:worker
+
+      - name: Production dependency audit
+        timeout-minutes: 3
+        run: pnpm run check:audit
 
       - name: Run Worker tests
         timeout-minutes: 5
-        run: pnpm exec vitest run tests/worker/worker.test.ts
+        run: pnpm run test
 
       - name: Verify Wrangler bundle (dry-run)
         timeout-minutes: 3
         run: pnpm exec wrangler deploy --env "${TARGET_ENV}" --dry-run
+
+      - name: Verify Cloudflare credentials are configured
+        timeout-minutes: 1
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "${CLOUDFLARE_API_TOKEN}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID}" ]; then
+            echo "::error::Missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID repository secret."
+            exit 1
+          fi
 
       - name: Apply D1 schema migrations (additive schema-before-code)
         timeout-minutes: 5
@@ -104,7 +122,7 @@ jobs:
         run: |
           for i in 1 2 3 4 5; do
             BODY="$(curl -fsS --max-time 10 "${TARGET_URL}/api/v1/health/ready" || true)"
-            if echo "$BODY" | grep -q '"database":"ok"'; then
+            if echo "$BODY" | grep -q '"status":"ready"' && echo "$BODY" | grep -q '"database":"ok"'; then
               echo "Smoke test passed: $BODY"
               exit 0
             fi
