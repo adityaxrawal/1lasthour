@@ -2,6 +2,9 @@ import PropTypes from 'prop-types';
 import React, { memo } from 'react';
 import { Link } from 'react-router-dom';
 
+import { cfaTopicPath } from '@/config/routes';
+import { CFA_L1_TOPIC_KEYS } from '@/features/cfa/constants/level1TopicKeys';
+
 const FooterLinkItem = memo(function FooterLinkItem({ to, href, children }) {
   const className = 'text-white transition-colors hover:text-secondary';
   if (href) {
@@ -58,10 +61,10 @@ const QUICK_LINKS = [
 ];
 
 const POPULAR_TOPICS = [
-  { to: '/cfa/level-1/ethics', label: 'Ethics' },
+  { to: cfaTopicPath(CFA_L1_TOPIC_KEYS.ETHICS), label: 'Ethics' },
   { to: '/cfa/level-1/quantitative-methods', label: 'Quantitative Methods' },
   { to: '/cfa/level-1/economics', label: 'Economics' },
-  { to: '/cfa/level-1/fra', label: 'FRA' },
+  { to: cfaTopicPath(CFA_L1_TOPIC_KEYS.FINANCIAL_STATEMENT_ANALYSIS), label: 'FRA' },
 ];
 
 const RESOURCES = [
