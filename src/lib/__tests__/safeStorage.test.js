@@ -49,4 +49,18 @@ describe('createSafeStorage', () => {
     expect(stored.key).toBe('newer');
     expect(storage.isPersistent()).toBe(true);
   });
+
+  it('lists names by prefix, with those that could not be saved', () => {
+    let isBlocked = false;
+    const storage = createSafeStorage(() => {
+      if (isBlocked) throw new DOMException('Blocked', 'SecurityError');
+      return window.localStorage;
+    });
+    storage.setItem('list:a', '1');
+    storage.setItem('other', '1');
+    expect(storage.getNames('list:')).toEqual(['list:a']);
+    isBlocked = true;
+    storage.setItem('list:b', '1');
+    expect(storage.getNames('list:')).toEqual(['list:b']);
+  });
 });
