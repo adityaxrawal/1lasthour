@@ -8,6 +8,7 @@ export const LANDING_NAV_LINKS = [
   { label: 'Pricing', id: 'pricing' },
   { label: 'About Exam', id: 'about-exam', path: '/about-exam' },
   { label: 'Study Guide', id: 'study-guide', path: ROUTES.STUDY_GUIDE },
+  { label: 'Flashcards', id: 'flashcards', path: ROUTES.FLASHCARDS },
   { label: 'FAQ', id: 'faq' },
 ];
 

@@ -12,6 +12,8 @@ import { enforceHumanBrowser } from '@/lib/botDetection';
 const LandingPage = lazy(() => import('@/features/landing/pages/LandingPage'));
 const AboutExamPage = lazy(() => import('@/features/cfa/pages/AboutExamPage/AboutExamPage'));
 const StudyGuidePage = lazy(() => import('@/features/study-guide/pages/StudyGuidePage'));
+const FlashcardsPage = lazy(() => import('@/features/flashcards/pages/FlashcardsPage'));
+const StudySetPage = lazy(() => import('@/features/flashcards/pages/StudySetPage'));
 const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPage'));
 const CFAPage = lazy(() => import('@/features/cfa/pages/CFAPage'));
 // CFALevel1Page is the shared level index layout for Levels I, II, and III
@@ -47,6 +49,8 @@ export function AppRouter() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/about-exam" element={<AboutExamPage />} />
           <Route path={ROUTES.STUDY_GUIDE} element={<StudyGuidePage />} />
+          <Route path={ROUTES.FLASHCARDS} element={<FlashcardsPage />} />
+          <Route path={ROUTES.FLASHCARDS_STUDY} element={<StudySetPage />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
           <Route element={<Layout />}>
