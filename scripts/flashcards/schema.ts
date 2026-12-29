@@ -8,8 +8,15 @@ const INLINE_LATEX = /\$|\\[a-z]+/i;
 
 const countWords = (text: string): number => text.trim().split(/\s+/).length;
 
+/** Cards use the true minus sign, which JavaScript does not read as part of a number. */
+const withPlainMinus = (text: string): string => text.replaceAll('−', '-');
+
+const readAmount = (text: string): number =>
+  Number.parseFloat(withPlainMinus(text).replaceAll(',', ''));
+
 const normalize = (text: string): string =>
-  text
+  withPlainMinus(text)
+    .replace(/-(?=\d)/g, 'minus ')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
@@ -71,7 +78,7 @@ const cardSchema = z
       if (new Set(card.choices.map((choice) => normalize(choice.text))).size !== 3) {
         fail('Choices must differ');
       }
-      const amounts = card.choices.map((choice) => Number.parseFloat(choice.text));
+      const amounts = card.choices.map((choice) => readAmount(choice.text));
       if (amounts.every(Number.isFinite) && amounts.some((n, i) => i > 0 && n <= amounts[i - 1]!)) {
         fail('Number choices must rise');
       }

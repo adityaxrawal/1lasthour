@@ -112,6 +112,23 @@ describe('deck checks', () => {
     ).toThrow(/needs a note/);
   });
 
+  it('reads minus signs and thousands, so -0.60, 0.60 and 1,000 differ and rise', () => {
+    const [low, , high] = trapCard().choices;
+    const withAmounts = (...[a, b, c]: string[]) =>
+      deck([
+        trapCard({
+          answer: b,
+          choices: [
+            { ...low, text: a },
+            { text: b, isCorrect: true },
+            { ...high, text: c },
+          ],
+        }),
+      ]);
+    expect(() => parse(withAmounts('−0.60', '0.60', '1,000'))).not.toThrow();
+    expect(() => parse(withAmounts('−0.36', '−0.60', '0.60'))).toThrow(/must rise/);
+  });
+
   it('refuses the same card or module twice, even in different files', () => {
     expect(() => parse(deck([recallCard()]), deck([recallCard()], { moduleId: 'money' }))).toThrow(
       /card fc-one is already in 0.json/,
