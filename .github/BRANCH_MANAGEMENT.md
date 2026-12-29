@@ -12,7 +12,7 @@ Because frontend and backend live on orphan branches in the same repository (`ad
 - **Rules**:
   - Restrict creations, updates, and deletions
   - Block force pushes (`non_fast_forward`)
-  - Require linear history (`squash` or `rebase` merges only)
+  - Allow `merge`, `squash`, and `rebase` merge methods (use **Squash and merge** for feature PRs into `dev-fe`, and **Create a merge commit** for `dev-fe → prod-fe` releases so the merge base advances)
   - Require a pull request before merging (`required_review_thread_resolution: true`, `dismiss_stale_reviews_on_push: true`)
   - Require status checks to pass and branch to be up to date (`strict_required_status_checks_policy: true`):
     - `CI Success (Gatekeeper)` (gates `static-analysis`, `test`, `build`, and `lighthouse`)
@@ -37,4 +37,5 @@ Because frontend and backend live on orphan branches in the same repository (`ad
 2. Commit changes and push the feature branch: `git push -u origin feat/your-change`
 3. Open a Pull Request targeting `dev-fe` (or `prod-fe` for releases).
 4. Wait for all required CI checks to succeed and resolve any review threads.
-5. Merge via **Squash and merge** or **Rebase and merge** (feature branch is deleted automatically).
+5. Merge **feature → `dev-fe`** via **Squash and merge** (feature branch is deleted automatically).
+6. Promote **`dev-fe → prod-fe`** via **Create a merge commit** (not Squash and merge) so Git advances the merge base and future releases do not hit false conflicts.
