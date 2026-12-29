@@ -1,7 +1,7 @@
 /**
  * Heuristic headless-browser detection.
  * Runs entirely client-side — supplements the server-side UA filter
- * already in the Fastify rejectBots middleware.
+ * already in the Cloudflare Worker bot-check middleware.
  */
 
 /**
