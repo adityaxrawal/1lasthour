@@ -1,0 +1,355 @@
+/* === FLASHCARD STUDY STUDIO — SCOPED DESIGN SYSTEM === */
+
+.fc-studio {
+  --fc-canvas: #f2f4f8;
+  --fc-canvas-glow: rgba(47, 109, 180, 0.08);
+  --fc-canvas-dot: rgba(15, 23, 42, 0.045);
+
+  --fc-topbar-bg: rgba(242, 244, 248, 0.82);
+  --fc-topbar-border: rgba(15, 23, 42, 0.08);
+
+  --fc-card-bg: #ffffff;
+  --fc-card-border: rgba(15, 23, 42, 0.09);
+  --fc-card-top-rim: rgba(255, 255, 255, 0.9);
+  --fc-card-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -12px rgba(15, 23, 42, 0.1),
+    0 28px 60px -24px rgba(47, 109, 180, 0.14);
+
+  --fc-stack-1-bg: #f8fafc;
+  --fc-stack-2-bg: #eef2f7;
+  --fc-stack-border: rgba(15, 23, 42, 0.075);
+
+  --fc-subtle-panel: #f7f9fc;
+  --fc-subtle-border: rgba(15, 23, 42, 0.08);
+  --fc-hairline: rgba(15, 23, 42, 0.08);
+
+  --fc-choice-bg: #ffffff;
+  --fc-choice-border: rgba(15, 23, 42, 0.12);
+  --fc-choice-hover-bg: #f4f8fd;
+  --fc-choice-hover-border: rgba(47, 109, 180, 0.45);
+  --fc-choice-badge-bg: #edf3fb;
+  --fc-choice-badge-text: #235694;
+
+  --fc-correct-bg: #ecf9f2;
+  --fc-correct-border: #19874a;
+  --fc-correct-text: #115e33;
+  --fc-correct-badge-bg: #146b3a;
+
+  --fc-wrong-bg: #fdf1ef;
+  --fc-wrong-border: #c93b2e;
+  --fc-wrong-text: #99241a;
+  --fc-wrong-badge-bg: #b82e24;
+
+  --fc-trap-bg: #fef3dc;
+  --fc-trap-border: rgba(198, 122, 0, 0.25);
+  --fc-trap-text: #8f4f00;
+
+  --fc-again-bg: #fff3ef;
+  --fc-again-border: rgba(219, 90, 51, 0.45);
+  --fc-again-hover-bg: #fee6de;
+  --fc-again-text: #a53717;
+
+  --fc-hard-bg: #ffffff;
+  --fc-hard-border: rgba(15, 23, 42, 0.14);
+  --fc-hard-hover-bg: #f6f8fb;
+  --fc-hard-text: #1f2937;
+
+  --fc-good-bg: #2563ad;
+  --fc-good-border: #1e5290;
+  --fc-good-hover-bg: #1f5596;
+  --fc-good-text: #ffffff;
+
+  --fc-formula-bg: linear-gradient(180deg, #fffdf8 0%, #fff7e8 100%);
+  --fc-formula-border: rgba(217, 132, 0, 0.26);
+  --fc-formula-text: #6e3d00;
+
+  --fc-keycap-bg: rgba(15, 23, 42, 0.045);
+  --fc-keycap-border: rgba(15, 23, 42, 0.16);
+  --fc-keycap-bottom: rgba(15, 23, 42, 0.26);
+
+  --fc-display-font: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  background-color: var(--fc-canvas);
+  background-image:
+    radial-gradient(ellipse 75% 45% at 50% -6%, var(--fc-canvas-glow), transparent 72%),
+    radial-gradient(var(--fc-canvas-dot) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    24px 24px;
+}
+
+.dark .fc-studio,
+[data-theme='dark'] .fc-studio {
+  --fc-canvas: #090e18;
+  --fc-canvas-glow: rgba(76, 143, 224, 0.13);
+  --fc-canvas-dot: rgba(148, 163, 184, 0.065);
+
+  --fc-topbar-bg: rgba(9, 14, 24, 0.78);
+  --fc-topbar-border: rgba(148, 163, 184, 0.11);
+
+  --fc-card-bg: #121a2a;
+  --fc-card-border: rgba(148, 163, 184, 0.15);
+  --fc-card-top-rim: rgba(255, 255, 255, 0.09);
+  --fc-card-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 24px 64px -18px rgba(0, 0, 0, 0.68),
+    0 8px 24px -10px rgba(0, 0, 0, 0.45);
+
+  --fc-stack-1-bg: #0e1522;
+  --fc-stack-2-bg: #0b111c;
+  --fc-stack-border: rgba(148, 163, 184, 0.1);
+
+  --fc-subtle-panel: rgba(255, 255, 255, 0.028);
+  --fc-subtle-border: rgba(148, 163, 184, 0.12);
+  --fc-hairline: rgba(148, 163, 184, 0.11);
+
+  --fc-choice-bg: rgba(255, 255, 255, 0.022);
+  --fc-choice-border: rgba(148, 163, 184, 0.18);
+  --fc-choice-hover-bg: rgba(76, 143, 224, 0.09);
+  --fc-choice-hover-border: rgba(91, 158, 240, 0.52);
+  --fc-choice-badge-bg: rgba(76, 143, 224, 0.14);
+  --fc-choice-badge-text: #8cc0ff;
+
+  --fc-correct-bg: rgba(22, 163, 74, 0.12);
+  --fc-correct-border: rgba(52, 211, 153, 0.58);
+  --fc-correct-text: #6ee7a8;
+  --fc-correct-badge-bg: #167c44;
+
+  --fc-wrong-bg: rgba(220, 68, 55, 0.12);
+  --fc-wrong-border: rgba(248, 113, 113, 0.58);
+  --fc-wrong-text: #fca5a5;
+  --fc-wrong-badge-bg: #b93329;
+
+  --fc-trap-bg: rgba(245, 149, 0, 0.14);
+  --fc-trap-border: rgba(245, 166, 35, 0.28);
+  --fc-trap-text: #fbbf58;
+
+  --fc-again-bg: rgba(219, 90, 51, 0.13);
+  --fc-again-border: rgba(235, 110, 72, 0.55);
+  --fc-again-hover-bg: rgba(219, 90, 51, 0.22);
+  --fc-again-text: #ffb199;
+
+  --fc-hard-bg: rgba(255, 255, 255, 0.04);
+  --fc-hard-border: rgba(148, 163, 184, 0.22);
+  --fc-hard-hover-bg: rgba(255, 255, 255, 0.08);
+  --fc-hard-text: #e2e8f0;
+
+  --fc-good-bg: #2f73c7;
+  --fc-good-border: rgba(126, 181, 248, 0.45);
+  --fc-good-hover-bg: #3b80d4;
+  --fc-good-text: #ffffff;
+
+  --fc-formula-bg: linear-gradient(
+    180deg,
+    rgba(245, 158, 11, 0.11) 0%,
+    rgba(245, 158, 11, 0.05) 100%
+  );
+  --fc-formula-border: rgba(245, 166, 35, 0.3);
+  --fc-formula-text: #ffd085;
+
+  --fc-keycap-bg: rgba(255, 255, 255, 0.07);
+  --fc-keycap-border: rgba(255, 255, 255, 0.18);
+  --fc-keycap-bottom: rgba(255, 255, 255, 0.32);
+}
+
+.fc-display {
+  font-family: var(--fc-display-font);
+}
+
+.fc-topbar {
+  background-color: var(--fc-topbar-bg);
+  border-bottom: 1px solid var(--fc-topbar-border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.fc-card {
+  background-color: var(--fc-card-bg);
+  border: 1px solid var(--fc-card-border);
+  border-top-color: var(--fc-card-top-rim);
+  box-shadow: var(--fc-card-shadow);
+}
+
+.fc-stack-1 {
+  background-color: var(--fc-stack-1-bg);
+  border: 1px solid var(--fc-stack-border);
+  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.35);
+}
+
+.fc-stack-2 {
+  background-color: var(--fc-stack-2-bg);
+  border: 1px solid var(--fc-stack-border);
+}
+
+.fc-keycap {
+  background-color: var(--fc-keycap-bg);
+  border: 1px solid var(--fc-keycap-border);
+  border-bottom: 2px solid var(--fc-keycap-bottom);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
+}
+
+.fc-formula-surface {
+  background: var(--fc-formula-bg);
+  border: 1px solid var(--fc-formula-border);
+  color: var(--fc-formula-text);
+}
+
+.fc-choice-neutral {
+  background-color: var(--fc-choice-bg);
+  border-color: var(--fc-choice-border);
+}
+
+.fc-choice-interactive:hover {
+  background-color: var(--fc-choice-hover-bg);
+  border-color: var(--fc-choice-hover-border);
+}
+
+.fc-choice-badge-neutral {
+  background-color: var(--fc-choice-badge-bg);
+  color: var(--fc-choice-badge-text);
+}
+
+.fc-choice-correct {
+  background-color: var(--fc-correct-bg);
+  border-color: var(--fc-correct-border);
+}
+
+.fc-choice-correct-badge {
+  background-color: var(--fc-correct-badge-bg);
+  color: #ffffff;
+}
+
+.fc-choice-correct-text {
+  color: var(--fc-correct-text);
+}
+
+.fc-choice-wrong {
+  background-color: var(--fc-wrong-bg);
+  border-color: var(--fc-wrong-border);
+}
+
+.fc-choice-wrong-badge {
+  background-color: var(--fc-wrong-badge-bg);
+  color: #ffffff;
+}
+
+.fc-choice-wrong-text {
+  color: var(--fc-wrong-text);
+}
+
+.fc-badge-trap {
+  background-color: var(--fc-trap-bg);
+  border: 1px solid var(--fc-trap-border);
+  color: var(--fc-trap-text);
+}
+
+.fc-grade-again {
+  background-color: var(--fc-again-bg);
+  border-color: var(--fc-again-border);
+  color: var(--fc-again-text);
+}
+
+.fc-grade-again:hover {
+  background-color: var(--fc-again-hover-bg);
+}
+
+.fc-grade-hard {
+  background-color: var(--fc-hard-bg);
+  border-color: var(--fc-hard-border);
+  color: var(--fc-hard-text);
+}
+
+.fc-grade-hard:hover {
+  background-color: var(--fc-hard-hover-bg);
+}
+
+.fc-grade-good {
+  background-color: var(--fc-good-bg);
+  border-color: var(--fc-good-border);
+  color: var(--fc-good-text);
+}
+
+.fc-grade-good:hover {
+  background-color: var(--fc-good-hover-bg);
+}
+
+.fc-grade-good .fc-keycap {
+  background-color: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.3);
+  border-bottom-color: rgba(255, 255, 255, 0.48);
+  color: #ffffff;
+}
+
+/* Primary reveal CTA button */
+.fc-reveal-btn {
+  background: linear-gradient(180deg, #3c82d6 0%, #2b68b3 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.2) inset,
+    0 8px 20px -8px rgba(47, 109, 180, 0.55);
+  color: #ffffff;
+}
+
+.fc-reveal-btn:hover {
+  background: linear-gradient(180deg, #488de0 0%, #3070be 100%);
+}
+
+.fc-reveal-btn .fc-keycap {
+  background-color: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.3);
+  border-bottom-color: rgba(255, 255, 255, 0.48);
+  color: #ffffff;
+}
+
+/* Smooth study animations */
+@keyframes fcRevealUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fcCardDeal {
+  from {
+    opacity: 0.72;
+    transform: translateY(16px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fcCardTurn {
+  from {
+    opacity: 0.85;
+    transform: perspective(1400px) rotateY(-10deg) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1400px) rotateY(0deg) scale(1);
+  }
+}
+
+.fc-animate-reveal {
+  animation: fcRevealUp 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fc-animate-deal {
+  animation: fcCardDeal 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fc-animate-turn {
+  animation: fcCardTurn 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fc-animate-reveal,
+  .fc-animate-deal,
+  .fc-animate-turn {
+    animation: none;
+  }
+}

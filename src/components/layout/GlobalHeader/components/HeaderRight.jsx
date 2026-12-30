@@ -43,7 +43,7 @@ const HeaderCTA = ({ isLanding }) => {
   return (
     <Link
       to="/cfa/level-1"
-      className="hidden items-center gap-2 rounded-lg bg-highlight px-5 py-2 text-sm font-semibold text-ink-inverted shadow-md shadow-highlight/20 transition-all hover:bg-highlight-hover hover:shadow-lg sm:inline-flex"
+      className="hidden items-center gap-2 rounded-lg bg-highlight px-5 py-2 text-sm font-semibold text-ink-inverted shadow-md shadow-highlight/20 transition-all hover:bg-highlight-hover hover:shadow-lg sm:inline-flex md:hidden lg:inline-flex"
     >
       Start Studying
       <ArrowRight className="h-4 w-4" />

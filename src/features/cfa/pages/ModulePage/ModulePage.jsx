@@ -3,8 +3,8 @@ import React, { memo } from 'react';
 import { LoadingState, ErrorState, NotFoundState } from '@components/ui';
 
 import { ComingSoonPage } from './components/ComingSoonPage';
-import { MainContent } from './components/MainContent';
 import { ModuleBreadcrumbs } from './components/ModuleBreadcrumbs';
+import { ModuleContent } from './components/ModuleContent';
 import { ModuleHeader } from './components/ModuleHeader';
 import { ModuleSidebar } from './components/ModuleSidebar';
 import { useModulePage } from './useModulePage';
@@ -83,7 +83,12 @@ const ModulePage = memo(function ModulePage() {
             totalConcepts={totalConcepts}
             totalFormulas={totalFormulas}
           />
-          <MainContent hasLOSData={hasLOSData} moduleId={moduleId} moduleData={moduleData} />
+          <ModuleContent
+            topicId={topicId}
+            moduleId={moduleId}
+            moduleData={moduleData}
+            hasLOSData={hasLOSData}
+          />
         </article>
 
         <ModuleSidebar

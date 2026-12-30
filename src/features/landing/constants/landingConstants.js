@@ -1,10 +1,14 @@
 import { BookOpen, Calculator, Search, FileText, BarChart3, Moon } from 'lucide-react';
 
+import { ROUTES } from '@/config/routes';
+
 export const LANDING_NAV_LINKS = [
   { label: 'Features', id: 'features' },
   { label: 'How It Works', id: 'how-it-works' },
   { label: 'Pricing', id: 'pricing' },
   { label: 'About Exam', id: 'about-exam', path: '/about-exam' },
+  { label: 'Study Guide', id: 'study-guide', path: ROUTES.STUDY_GUIDE },
+  { label: 'Flashcards', id: 'flashcards', path: ROUTES.FLASHCARDS },
   { label: 'FAQ', id: 'faq' },
 ];
 

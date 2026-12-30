@@ -1,3 +1,5 @@
+import { getSavedThemeFromStorage } from './themeStorage';
+
 /**
  * Helper: Get System Theme Preference
  *
@@ -35,7 +37,7 @@ export const getInitialTheme = () => {
   }
 
   // Try to get the saved preference
-  const savedTheme = localStorage.getItem('theme');
+  const savedTheme = getSavedThemeFromStorage();
 
   // If the user has explicitly chosen a theme, use that
   if (savedTheme === 'light' || savedTheme === 'dark') {

@@ -1,14 +1,19 @@
 import { ChevronRight } from 'lucide-react';
 import PropTypes from 'prop-types';
 import React, { memo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
+import { MODULE_PARAMS } from '@/config/routes';
 import { LOSContainer } from '@features/cfa/components';
 
 import { useLOSTabSection } from '../useLOSTabSection';
 
 const LOSTabSection = memo(function LOSTabSection({ learningOutcomes }) {
-  const { selectedIndex, setSelectedIndex, selectedLOS, goToPrev, goToNext } =
-    useLOSTabSection(learningOutcomes);
+  const [searchParams] = useSearchParams();
+  const { selectedIndex, setSelectedIndex, selectedLOS, goToPrev, goToNext } = useLOSTabSection(
+    learningOutcomes,
+    searchParams.get(MODULE_PARAMS.LOS)
+  );
 
   const scrollRef = React.useRef(null);
 
@@ -47,7 +52,7 @@ const LOSTabSection = memo(function LOSTabSection({ learningOutcomes }) {
           <div ref={scrollRef} className="flex w-max min-w-full">
             {learningOutcomes.map((los, index) => (
               <button
-                key={los.losId}
+                key={los.id}
                 onClick={() => setSelectedIndex(index)}
                 type="button"
                 className={`
@@ -95,7 +100,7 @@ const LOSTabSection = memo(function LOSTabSection({ learningOutcomes }) {
 LOSTabSection.propTypes = {
   learningOutcomes: PropTypes.arrayOf(
     PropTypes.shape({
-      losId: PropTypes.string.isRequired,
+      id: PropTypes.string.isRequired,
       losCode: PropTypes.string.isRequired,
       icon: PropTypes.node,
       color: PropTypes.string,

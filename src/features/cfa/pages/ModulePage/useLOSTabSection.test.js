@@ -12,6 +12,13 @@ describe('useLOSTabSection', () => {
     expect(result.current.selectedLOS.id).toBe('los1');
   });
 
+  it('should open the LOS named in a link, or the first when it is unknown', () => {
+    const open = (losId) =>
+      renderHook(() => useLOSTabSection(mockLOS, losId)).result.current.selectedIndex;
+    expect(open('los3')).toBe(2);
+    expect(open('gone')).toBe(0);
+  });
+
   it('should navigate next and prev correctly', () => {
     const { result } = renderHook(() => useLOSTabSection(mockLOS));
 

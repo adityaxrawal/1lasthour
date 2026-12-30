@@ -54,6 +54,7 @@ The platform is intentionally free, requires no account, and is optimised for bo
 | **Cheat Sheets**               | Quick-reference summaries for last-minute review                                                  |
 | **Dark / Light Mode**          | System-aware theme with manual toggle; persisted to localStorage                                  |
 | **Anti-Scraping UX**           | Lightweight client-side friction (watermarking, rate limiting, HMAC-signed API requests)          |
+| **Study Guide**                | Personal study plan at `/study-guide`: next topic, finish dates and progress saved in the browser |
 | **Exam Info Page**             | Dedicated About the Exam page covering structure, weights, passing scores, and timeline           |
 | **Responsive Design**          | Fully functional on mobile, tablet, and desktop                                                   |
 | **Zero Sign-up Required**      | Open the site and start studying immediately                                                      |
@@ -130,6 +131,7 @@ The platform is intentionally free, requires no account, and is optimised for bo
 │   │   ├── dashboard/
 │   │   │   ├── components/     # GlobalSearchResults, SectionGroup
 │   │   │   └── pages/          # DashboardPage
+│   │   ├── study-guide/        # Study plan page: pure plan logic, saved progress, UI
 │   │   ├── landing/
 │   │   │   ├── components/     # HeroSection, FeaturesSection, HowItWorksSection,
 │   │   │   │                   #   PreviewSection, PricingSection, FAQSection,
