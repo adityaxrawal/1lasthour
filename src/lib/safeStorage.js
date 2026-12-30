@@ -39,6 +39,17 @@ export function createSafeStorage(getStorage = () => window.localStorage) {
       }
     },
 
+    /** Names of every stored item that starts with `prefix`. */
+    getNames(prefix) {
+      const names = new Set(unsaved.keys());
+      try {
+        Object.keys(getStorage()).forEach((name) => names.add(name));
+      } catch {
+        // Storage is blocked, so only unsaved items exist.
+      }
+      return [...names].filter((name) => name.startsWith(prefix));
+    },
+
     /** False while the latest value of any key exists only in memory. */
     isPersistent: () => unsaved.size === 0,
   };

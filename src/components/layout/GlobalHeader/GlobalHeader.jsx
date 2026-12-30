@@ -62,7 +62,13 @@ LandingNav.propTypes = {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-const LANDING_PATHS = new Set(['/', '/landing', '/about-exam', ROUTES.STUDY_GUIDE]);
+const LANDING_PATHS = new Set([
+  '/',
+  '/landing',
+  '/about-exam',
+  ROUTES.STUDY_GUIDE,
+  ROUTES.FLASHCARDS,
+]);
 
 function useSearchHandling(setSearchParams) {
   return (e) => {
