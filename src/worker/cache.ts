@@ -96,3 +96,4 @@ export function createIsolateCache(maxEntries: number): IsolateCache {
  */
 export const contentCache = createIsolateCache(200);
 export const searchCache = createIsolateCache(100);
+export const flashcardCache = createIsolateCache(150);

@@ -1,9 +1,15 @@
 import { Hono, type Context } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
-import { contentCache, searchCache } from './worker/cache.js';
+import { contentCache, flashcardCache, searchCache } from './worker/cache.js';
 import { hmacSha256Hex } from './worker/crypto.js';
 import { getWorkerConfig, isAllowedOrigin } from './worker/env.js';
+import {
+  d1FlashcardsRepository,
+  flashcardModulesSchema,
+  getFlashcardModules,
+  MAX_FLASHCARD_MODULES,
+} from './worker/flashcards.js';
 import { createLogger } from './worker/logger.js';
 import {
   buildRequestMeta,
@@ -56,6 +62,7 @@ const ALLOWED_CORS_HEADERS = [
 ].join(', ');
 
 const CONTENT_CACHE_TTL_SECONDS = 86_400; // 24h
+const FLASHCARD_CACHE_TTL_SECONDS = 600; // 10m, so newly approved or corrected cards appear soon
 const SEARCH_CACHE_TTL_SECONDS = 600; // 10m
 const SESSION_TTL_MS = 60_000; // 60s
 
@@ -410,6 +417,66 @@ export function createWorkerApp() {
     }
 
     return sendSecureResponse(c, mod, meta.logger, meta.ipHash);
+  });
+
+  // ── GET /api/v1/flashcards/modules?level=1 ────────────────────────────────
+  app.get('/api/v1/flashcards/modules', async (c) => {
+    const gate = await runProtectedPipeline(c, 'cfa');
+    if ('error' in gate) return gate.error;
+    const { meta } = gate;
+
+    const parsed = levelSchema.safeParse({ level: c.req.query('level') });
+    if (!parsed.success) {
+      return c.json(
+        {
+          error: 'VALIDATION_ERROR',
+          message: "Query parameter 'level' is required and must be 1, 2, or 3",
+          requestId: meta.requestId,
+          timestamp: new Date().toISOString(),
+        },
+        400,
+      );
+    }
+
+    const { level } = parsed.data;
+    const modules = await flashcardCache.getOrSet(
+      `flashcard-modules:${level}`,
+      () => d1FlashcardsRepository.findModules(c.env.DB, level),
+      FLASHCARD_CACHE_TTL_SECONDS,
+    );
+
+    return sendSecureResponse(c, modules, meta.logger, meta.ipHash);
+  });
+
+  // ── GET /api/v1/flashcards?level=1&modules=topic.module,topic.module ──────
+  app.get('/api/v1/flashcards', async (c) => {
+    const gate = await runProtectedPipeline(c, 'cfa');
+    if ('error' in gate) return gate.error;
+    const { meta } = gate;
+
+    const levelParsed = levelSchema.safeParse({ level: c.req.query('level') });
+    const modulesParsed = flashcardModulesSchema.safeParse(c.req.query('modules'));
+    if (!levelParsed.success || !modulesParsed.success) {
+      return c.json(
+        {
+          error: 'VALIDATION_ERROR',
+          message: `'level' must be 1, 2, or 3 and 'modules' must list 1 to ${MAX_FLASHCARD_MODULES} modules as topic.module`,
+          requestId: meta.requestId,
+          timestamp: new Date().toISOString(),
+        },
+        400,
+      );
+    }
+
+    const modules = await getFlashcardModules(
+      c.env.DB,
+      flashcardCache,
+      levelParsed.data.level,
+      modulesParsed.data,
+      FLASHCARD_CACHE_TTL_SECONDS,
+    );
+
+    return sendSecureResponse(c, modules, meta.logger, meta.ipHash);
   });
 
   // ── GET /api/v1/search?q=...&level=1&type=all&limit=20&offset=0 ───────────

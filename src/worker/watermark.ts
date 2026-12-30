@@ -62,6 +62,8 @@ const SKIP_WATERMARK_KEYS = new Set([
   'color',
   'conceptType',
   'type',
+  'kind',
+  'version',
 ]);
 
 export function watermarkContent<T>(content: T, sessionId: string): T {
