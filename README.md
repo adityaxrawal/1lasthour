@@ -1,183 +1,337 @@
-# 1lasthour — CFA Level 1 Study Companion
+<div align="center">
 
-> Your last hour before the exam. Make it count.
+# 1lasthour — Frontend (`prod-fe`)
 
-**Live app:** [1lasthour.vercel.app](https://1lasthour.vercel.app)
+**Your last hour before the exam. Make it count.**
 
-A modern, free, and beautifully designed study platform for CFA Level 1 candidates. Built with React 19 + Vite, it delivers the complete CFA Level 1 curriculum — every topic, every module, every Learning Outcome Statement (LOS) — with key concepts and formulas rendered in a clean, searchable interface.
+A production React 19 + Vite single-page application delivering the CFA Level I curriculum, FSRS spaced-repetition flashcards, KaTeX formula rendering, and a personalized study plan — zero sign-up required.
+
+<p>
+  <img alt="React 19" src="https://img.shields.io/badge/React-19.2-2f6db4?style=flat-square&logo=react&logoColor=white" />
+  <img alt="Vite 8" src="https://img.shields.io/badge/Vite-8.2-5b8bc5?style=flat-square&logo=vite&logoColor=white" />
+  <img alt="Tailwind CSS v4" src="https://img.shields.io/badge/Tailwind_CSS-4.1-0ea5e9?style=flat-square&logo=tailwindcss&logoColor=white" />
+  <img alt="Node 22.19" src="https://img.shields.io/badge/Node-22.19-146b3a?style=flat-square&logo=node.js&logoColor=white" />
+  <img alt="pnpm 9.15" src="https://img.shields.io/badge/pnpm-9.15-f19a39?style=flat-square&logo=pnpm&logoColor=white" />
+  <img alt="Deployed on Vercel" src="https://img.shields.io/badge/Deployed-Vercel-0f172a?style=flat-square&logo=vercel&logoColor=white" />
+  <img alt="Private Proprietary" src="https://img.shields.io/badge/License-Proprietary-db5a33?style=flat-square" />
+</p>
+
+**[Live App](https://1lasthour.vercel.app)** · **[Companion API (`prod-be`)](https://github.com/adityaxrawal/1lasthour/tree/prod-be)** · **[Branch Policy](.github/BRANCH_MANAGEMENT.md)** · **[PR Template](.github/PULL_REQUEST_TEMPLATE.md)**
+
+</div>
 
 ---
 
 ## Table of Contents
 
 - [Overview](#overview)
-- [Features](#features)
+- [Product Capabilities](#product-capabilities)
 - [Tech Stack](#tech-stack)
+- [Architecture](#architecture)
+  - [System Overview](#system-overview)
+  - [API Session & Encryption Flow](#api-session--encryption-flow)
+  - [Routing](#routing)
+  - [Data Fetching & Batching](#data-fetching--batching)
+  - [State Management & Local Persistence](#state-management--local-persistence)
+  - [Spaced Repetition Engine (FSRS)](#spaced-repetition-engine-fsrs)
+  - [Design System & Theming](#design-system--theming)
+  - [Anti-Scraping UX (Client-Side Deterrents)](#anti-scraping-ux-client-side-deterrents)
 - [Project Structure](#project-structure)
 - [Getting Started](#getting-started)
 - [Environment Variables](#environment-variables)
-- [Available Scripts](#available-scripts)
-- [Architecture](#architecture)
-  - [Routing](#routing)
-  - [Data Fetching](#data-fetching)
-  - [State Management](#state-management)
-  - [Theme System](#theme-system)
-  - [Content Protection](#content-protection)
-- [CI/CD Pipeline](#cicd-pipeline)
-- [Branch Strategy](#branch-strategy)
-- [Design System](#design-system)
-- [Testing](#testing)
+- [Scripts Reference](#scripts-reference)
+- [Testing & Coverage](#testing--coverage)
 - [Performance Budgets](#performance-budgets)
-- [Security](#security)
+- [Security & Supply Chain](#security--supply-chain)
+- [CI/CD Pipeline](#cicd-pipeline)
+- [Branch Strategy & Release Workflow](#branch-strategy--release-workflow)
 - [Deployment](#deployment)
-- [Contributing](#contributing)
-- [License](#license)
+- [Contributing (Internal)](#contributing-internal)
+- [Contact & Security Disclosure](#contact--security-disclosure)
+- [License & Trademark Notice](#license--trademark-notice)
 
 ---
 
 ## Overview
 
-1lasthour is a single-page React application that presents the full CFA Level 1 curriculum in a structured, navigable format. Each of the 10 topic areas is broken down into learning modules, and every module exposes its Learning Outcome Statements (LOS) with associated key concepts and KaTeX-rendered formulas.
+`1lasthour` is a free, login-less study companion built for CFA Level I candidates. All curriculum notes, Learning Outcome Statements (LOS), formulas, and flashcards are served dynamically from a companion Cloudflare Workers API (orphan branch [`prod-be`](https://github.com/adityaxrawal/1lasthour/tree/prod-be) in this repository) and rendered in a fast, theme-aware SPA deployed to Vercel.
 
-The platform is intentionally free, requires no account, and is optimised for both desktop study sessions and last-minute mobile review.
+**Core Engineering Principles**
+
+- **Zero-account, local-first UX** — Study progress, flashcard scheduling, study-guide selections, and theme preference persist in `localStorage` via a safe, non-throwing storage layer with cross-tab synchronization.
+- **No bundled curriculum data** — A custom Vite plugin (`noDataImportPlugin`) blocks direct JSON imports under `/data/` at build time; curriculum and flashcard payloads are fetched strictly over the signed API client.
+- **Strict release gates** — Every change to `dev-fe` and `prod-fe` passes secret scanning, type checking, formatting, ESLint (zero warnings), production dependency audit, unit tests with coverage gates, bundle-size enforcement, and Lighthouse CI before merge.
 
 ---
 
-## Features
+## Product Capabilities
 
-| Feature                        | Description                                                                                       |
-| ------------------------------ | ------------------------------------------------------------------------------------------------- |
-| **Complete CFA L1 Curriculum** | All 10 topic areas, 100+ modules, every LOS                                                       |
-| **KaTeX Formula Rendering**    | Mathematical formulas rendered via KaTeX — crisp, instant, accessible                             |
-| **LOS Tab Navigation**         | Per-module LOS navigator with prev/next controls and colour-coded tabs                            |
-| **Smart Global Search**        | Real-time search across topics, modules, concepts, and formulas                                   |
-| **Cheat Sheets**               | Quick-reference summaries for last-minute review                                                  |
-| **Dark / Light Mode**          | System-aware theme with manual toggle; persisted to localStorage                                  |
-| **Anti-Scraping UX**           | Lightweight client-side friction (watermarking, rate limiting, HMAC-signed API requests)          |
-| **Study Guide**                | Personal study plan at `/study-guide`: next topic, finish dates and progress saved in the browser |
-| **Exam Info Page**             | Dedicated About the Exam page covering structure, weights, passing scores, and timeline           |
-| **Responsive Design**          | Fully functional on mobile, tablet, and desktop                                                   |
-| **Zero Sign-up Required**      | Open the site and start studying immediately                                                      |
+| Capability | Details |
+| --- | --- |
+| **CFA Level I Curriculum** | All 10 topic areas organized into modules and Learning Outcome Statements (LOS) with structured concepts. Level II/III route shells are scaffolded via the shared `CFALevelPage` layout. |
+| **KaTeX Formula Rendering** | Mathematical formulas rendered crisply client-side with `katex` / `react-katex`. |
+| **LOS Tab Navigation** | Per-module LOS navigator with prev/next controls, color-coded tabs, and deep-linking via `?los=<id>`. |
+| **Spaced-Repetition Flashcards** | Powered by `ts-fsrs` at `/flashcards`, `/flashcards/study`, and inside each module via `?view=flashcards`. Supports four card types (`recall`, `trap`, `formula`, `gap`), daily new-card caps, in-set re-queuing, undo, keyboard shortcuts, and swipe gestures. |
+| **Personal Study Guide** | Interactive planner at `/study-guide` covering 2027 CFA Level I exam windows, a weighted 300-hour schedule (210 topic hours + 90 practice hours), weekly rhythm breakdown, and topic completion tracking. |
+| **Global Search** | Real-time client-side search across topics, modules, concepts, and formulas (`src/utils/searchUtils.js`). |
+| **About the Exam & Legal** | Dedicated `/about-exam` guide (structure, weights, timeline), `/privacy-policy`, and `/terms-and-conditions`. |
+| **Adaptive Dark / Light Mode** | System-aware theme (`prefers-color-scheme`) with manual toggle persisted to `localStorage`. |
+| **Responsive Layout** | Built for desktop study sessions, tablet review, and mobile last-minute revision. |
+| **Anti-Scraping UX** | Lightweight client-side deterrents (canvas export blocking, print/shortcut blocks, DevTools blur heuristic, headless-browser checks) paired with server-side request signing. |
+
+> **Note on Cheat Sheets:** Landing and exam-overview pages reference quick-reference cheat sheets; dedicated module cheat-sheet views are currently marked as upcoming in `ComingSoonPage` / `LegacyModuleLayout`.
 
 ---
 
 ## Tech Stack
 
-| Layer           | Technology                            |
-| --------------- | ------------------------------------- |
-| Framework       | React 19 + Vite 8                     |
-| Styling         | Tailwind CSS v4, clsx, tailwind-merge |
-| Routing         | React Router v7                       |
-| Server State    | TanStack React Query v5               |
-| Client State    | Zustand v5                            |
-| Math Rendering  | KaTeX / react-katex                   |
-| Icons           | Lucide React                          |
-| Analytics       | Vercel Analytics                      |
-| Testing         | Vitest + Testing Library              |
-| Linting         | ESLint (flat config) + Prettier       |
-| Package Manager | pnpm 9.15                             |
-| Node            | 22.x                                  |
-| Deployment      | Vercel                                |
+| Layer | Technology | Version / Spec |
+| --- | --- | --- |
+| **UI & Build** | React + Vite | `react ^19.2.0`, `vite ^8.2.6` |
+| **Styling** | Tailwind CSS + `clsx` + `tailwind-merge` | `tailwindcss ^4.1.18` (`@tailwindcss/postcss`) |
+| **Routing** | React Router | `react-router-dom ^7.18.8` |
+| **Server State** | TanStack React Query | `@tanstack/react-query ^5.90.21` |
+| **Client State** | Zustand | `zustand ^5.0.11` |
+| **Spaced Repetition** | FSRS | `ts-fsrs 5.4.2` |
+| **Math Rendering** | KaTeX | `katex ^0.17.0`, `react-katex ^3.1.0` |
+| **Icons** | Lucide React | `lucide-react ^1.17.0` |
+| **Analytics** | Vercel Analytics | `@vercel/analytics ^2.0.1` |
+| **Testing** | Vitest + Testing Library + jsdom | `vitest ^4.1.8`, `@vitest/coverage-v8 ^4.1.8` |
+| **Lint & Format** | ESLint (flat config) + Prettier | `eslint ^10.4.1`, `prettier ^3.8.1` |
+| **Type Checking** | TypeScript (`tsc` over `jsconfig.json`) | `typescript ^6.0.3` |
+| **Bundle Analysis** | `rollup-plugin-visualizer` + custom gate | `dist/stats.html`, `scripts/check-bundle-size.js` |
+| **Perf Auditing** | Lighthouse CI | `@lhci/cli 0.15.1` |
+| **Secret Scanning** | secretlint | `secretlint ^13.0.2` |
+| **Runtime & Package Mgr** | Node.js + pnpm | Node `22.x` (CI pinned to `22.19.0`), `pnpm@9.15.0` |
+| **Hosting** | Vercel (SPA mode) | Production branch: `prod-fe` |
+
+---
+
+## Architecture
+
+### System Overview
+
+```mermaid
+flowchart LR
+  User["Browser (React 19 SPA)"]
+  Router["AppRouter (Lazy Routes)"]
+  Query["TanStack Query (1h staleTime)"]
+  Stores["Zustand Stores + ThemeProvider"]
+  Storage["localStorage (createSafeStorage)"]
+  SignedFetch["signedFetch (HMAC-SHA256 + AES-GCM)"]
+  Worker["Cloudflare Workers API (prod-be)"]
+  Analytics["Vercel Analytics"]
+
+  User --> Router
+  Router --> Query
+  Router --> Stores
+  Stores <--> Storage
+  Query --> SignedFetch
+  SignedFetch <--> Worker
+  User --> Analytics
+```
+
+### API Session & Encryption Flow
+
+All curriculum and flashcard requests go through [`src/lib/signedFetch.js`](src/lib/signedFetch.js):
+
+```mermaid
+sequenceDiagram
+  participant App as React Query / API Client
+  participant SF as signedFetch
+  participant API as Cloudflare Workers API
+
+  App->>SF: Request /api/v1/...
+  alt No valid cached session (5s buffer)
+    SF->>API: GET /api/v1/session/init
+    API-->>SF: { sessionId, signature, expiresAt }
+  end
+  SF->>SF: Generate nonce + timestamp + 256-bit sessionKey
+  SF->>SF: Sign HMAC-SHA256(sessionId + nonce + timestamp + normalizedPath)
+  SF->>API: GET with X-Session-Id, X-Nonce, X-Timestamp, X-Request-Signature, X-Session-Key
+  alt Response is 401
+    SF->>SF: Invalidate session & retry once
+  end
+  API-->>SF: JSON or encrypted { iv, data } envelope
+  opt Encrypted envelope
+    SF->>SF: Decrypt with AES-GCM using sessionKey
+  end
+  SF-->>App: Parsed JSON payload
+```
+
+> Concurrent callers share a single in-flight `/session/init` promise. In non-secure local contexts lacking `crypto.subtle` (e.g., LAN mobile testing), signing falls back to `'dev-bypass'` and payload decryption is unavailable.
+
+### Routing
+
+Routes are defined in [`src/router/AppRouter.jsx`](src/router/AppRouter.jsx) with centralized constants in [`src/config/routes.js`](src/config/routes.js). Every page is lazy-loaded via `React.lazy` inside a `<Suspense>` boundary for route-level code splitting.
+
+| Path | Page Component | Shell | Notes |
+| --- | --- | --- | --- |
+| `/` | `LandingPage` | Standalone | Marketing & entry page |
+| `/about-exam` | `AboutExamPage` | Standalone | CFA exam structure, weights, timeline |
+| `/study-guide` | `StudyGuidePage` | Standalone | Personal study planner & progress |
+| `/flashcards` | `FlashcardsPage` | Standalone | Flashcard dashboard & deck selector |
+| `/flashcards/study` | `StudySetPage` | Standalone | Active spaced-repetition study session |
+| `/privacy-policy` | `PrivacyPolicyPage` | Standalone | Accordion privacy policy |
+| `/terms-and-conditions` | `TermsAndConditionsPage` | Standalone | Terms & conditions |
+| `/dashboard` | `DashboardPage` | `Layout` | Curriculum dashboard & global search |
+| `/theme-demo` | `ThemeDemo` | `Layout` | Design token preview surface |
+| `/cfa` | `CFAPage` | `Layout` | Level selector hub |
+| `/cfa/level-1` | `CFALevel1Page` | `Layout` | Level I topic overview |
+| `/cfa/level-1/:topicId` | `TopicPage` | `Layout` | Module grid for a topic |
+| `/cfa/level-1/:topicId/:moduleId` | `ModulePage` | `Layout` | Supports `?los=<id>` and `?view=flashcards` |
+| `/cfa/level-2`, `/cfa/level-2/:topicId`, `.../:moduleId` | Shared `CFALevelPage` / `TopicPage` / `ModulePage` | `Layout` | Level detected dynamically from URL |
+| `/cfa/level-3`, `/cfa/level-3/:topicId`, `.../:moduleId` | Shared `CFALevelPage` / `TopicPage` / `ModulePage` | `Layout` | Level detected dynamically from URL |
+| `*` | `NotFound` | `Layout` | Fallback 404 page |
+
+### Data Fetching & Batching
+
+- **Curriculum API** (`src/features/cfa/api/cfaApi.js`):
+  - `GET /api/v1/topics?level=<1|2|3>`
+  - `GET /api/v1/topics/:topicId?level=<1|2|3>`
+  - `GET /api/v1/topics/:topicId/modules/:moduleId?level=<1|2|3>`
+  - `cleanId()` strips invisible Unicode characters (`U+200B–U+200D`, `U+2060`, `U+FEFF`, `U+00AD`) before encoding IDs into URLs.
+- **Flashcards API** (`src/features/flashcards/api/flashcardsApi.js`):
+  - `GET /api/v1/flashcards/modules?level=1`
+  - `GET /api/v1/flashcards?level=1&modules=<comma-separated refs>`
+  - Uses [`createBatchLoader`](src/lib/createBatchLoader.js) to coalesce concurrent module requests into batches of up to **20 modules** (`MAX_MODULES_PER_REQUEST`).
+- **Caching** — Curriculum query hooks (`useTopicsQuery`, `useTopicQuery`, `useModuleQuery`) use a **1-hour `staleTime`** to minimize repeat requests during study sessions.
+
+### State Management & Local Persistence
+
+| Layer / Store | Mechanism | Responsibility | `localStorage` Key(s) |
+| --- | --- | --- | --- |
+| Server cache | TanStack Query (`queryClient.js`) | Topics, modules, LOS, flashcard modules/cards | In-memory |
+| Global UI | Zustand (`useAppStore`) | Search overlay open/close state & query | In-memory |
+| CFA navigation | Zustand (`useCFAStore`) | Active level, topic, and module | In-memory |
+| Study guide | Zustand `persist` (`useStudyGuideStore`) | Selected exam window, weekly hours, completed topics | `1lasthour-study-guide` |
+| Flashcards | Zustand + direct storage (`useFlashcardStore`) | Per-module card memory (`stability`, `difficulty`, `dueDay`, `reps`, `lapses`) and active study set | `1lasthour-flashcards:<moduleRef>`, `1lasthour-flashcards-set` |
+| Theme | React Context (`ThemeProvider`) | Light/dark preference with `prefers-color-scheme` fallback | `theme` |
+
+**Cross-tab & fault-tolerant persistence**
+
+- [`createSafeStorage`](src/lib/safeStorage.js) wraps `window.localStorage` so strict privacy modes or quota errors never crash the app; failed writes fall back to an in-memory `Map` and expose `isPersistent()` so the UI can warn the user (`NotSavedNotice`).
+- Both `useStudyGuideStore` and `useFlashcardStore` re-read storage before applying mutations and subscribe via [`useStorageSync`](src/hooks/useStorageSync.js) so multiple open tabs never overwrite each other's progress.
+- [`useToday`](src/hooks/useToday.js) tracks the local calendar day across midnight boundaries and laptop sleep/wake cycles.
+
+### Spaced Repetition Engine (FSRS)
+
+Implemented in [`src/features/flashcards/utils/schedule.js`](src/features/flashcards/utils/schedule.js) using `ts-fsrs` (`5.4.2`):
+
+- **Scheduler parameters:** `request_retention: 0.9`, `maximum_interval: 365`, `enable_short_term: false` (whole-day intervals; intra-session repeats are managed by the study set).
+- **Timezone safety:** Dates are normalized to midnight UTC calendar days (`toCalendarDay`) to keep day gaps stable across time zones and DST shifts. Clock-rollback protection clamps `elapsedDays >= 0`.
+- **Session rules** ([`flashcardConstants.js`](src/features/flashcards/constants/flashcardConstants.js)):
+  - Level I only (`FLASHCARD_LEVEL = 1`); card grades: `again`, `hard`, `good`.
+  - `NEW_CARDS_PER_DAY = 10`, `MAX_SET_SIZE = 100`, `LAST_HOUR_SET_SIZE = 20`.
+  - Missed cards re-appear after `MISSED_CARD_GAP = 3` cards and rest until tomorrow after `MISSES_BEFORE_REST = 3` misses in a single set.
+  - Exam-aware cap: due dates are clamped before `examDay`, and every studied card surfaces once more during the final review window (`FINAL_REVIEW_DAYS = 7`).
+- **Concurrency-safe grading:** Every `answerCard` and `undoAnswer` call checks `{ setId, turn }` against storage so double-taps, late swipes, or stale tabs cannot grade the wrong card. Memory updates only apply when a card is new or due.
+
+### Design System & Theming
+
+Tokens flow through three layers:
+
+1. [`src/styles/theme.js`](src/styles/theme.js) — JavaScript theme object (typography, spacing, shadows, breakpoints).
+2. [`src/styles/tokens.css`](src/styles/tokens.css) — CSS custom properties for `:root` (light) and `.dark, [data-theme='dark']` (dark).
+3. [`tailwind.config.js`](tailwind.config.js) — Maps tokens to semantic Tailwind classes (`bg-bg`, `bg-surface`, `text-ink`, `text-brand`, `text-highlight`, `border-border`, `shadow-card`).
+
+Key palette tokens (verified from `tokens.css`; full specification in `colorscheme.json`):
+
+| Token | Light | Dark | Primary Usage |
+| --- | --- | --- | --- |
+| `--color-bg` | `#ffffff` | `#0f172a` | Page background |
+| `--color-surface` | `#f8fafc` | `#172033` | Cards, panels, sidebars |
+| `--color-surface-2` | `#f1f5f9` | `#1e293b` | Hover fills, inputs, zebra rows |
+| `--color-brand` | `#2f6db4` | `#4c8fe0` | Authority headings, nav, links |
+| `--color-brand-bright` | `#5b8bc5` | `#5b9ef0` | Topic tags, progress bars, non-CTA accents |
+| `--color-highlight` | `#db5a33` | `#db5a33` | Primary CTAs, key attention metrics |
+| `--color-secondary` | `#f19a39` | `#f19a39` | Secondary accents |
+| `--color-amber` | `#f59500` | `#f59500` | Achievement/streak badges |
+| `--color-success` | `#146b3a` | `#146b3a` | Mastery / correct answers |
+| `--color-error` | `#b82e24` | `#b82e24` | Errors / validation failures |
+
+### Anti-Scraping UX (Client-Side Deterrents)
+
+To add modest friction against casual bulk copying while keeping the platform free and login-less, the app includes layered client-side deterrents:
+
+- **`index.html` canvas export blocker** — Overrides `HTMLCanvasElement.prototype.toDataURL` and `toBlob` unless internal `__allowExport` is set; sets `noarchive, nosnippet` robots meta tags.
+- **[`src/hooks/useProtection.js`](src/hooks/useProtection.js)** — Runtime-injected `user-drag: none` / `@media print` block, body `user-select: none`, context-menu/clipboard/drag/select-start blocking, shortcut interception (copy/cut/save/view-source/print/DevTools), and a desktop DevTools window-size blur heuristic.
+- **[`src/lib/botDetection.js`](src/lib/botDetection.js)** — Client-side headless browser checks (`navigator.webdriver`, PhantomJS globals, empty `navigator.languages`, zero screen dimensions, inconsistent Notifications permission state).
+
+> **Honest security note:** Client-side checks run inside the user's browser and are always bypassable. They are **not** a security boundary — real API protection lives server-side via session signing, rate limits, bot-check middleware, and validation on `prod-be`. Shortcut/selection blocking and print suppression also carry accessibility and copy-paste trade-offs that may be relaxed in future iterations.
 
 ---
 
 ## Project Structure
 
-```
+```text
 1lasthour/
 ├── .github/
 │   ├── workflows/
-│   │   ├── ci.yml              # Main CI pipeline (lint, test, build, lighthouse)
-│   │   ├── codeql.yml          # SAST security scanning
-│   │   └── lighthouse.yml      # Standalone Lighthouse performance audit
-│   ├── BRANCH_MANAGEMENT.md    # Branch protection setup guide
-│   ├── CODEOWNERS              # Auto-review assignment
-│   ├── dependabot.yml          # Automated dependency updates
-│   └── PULL_REQUEST_TEMPLATE.md
+│   │   ├── ci.yml                # Main CI pipeline (quality, test, build, lighthouse, gatekeeper)
+│   │   └── codeql.yml            # CodeQL SAST (push, PR, weekly schedule)
+│   ├── BRANCH_MANAGEMENT.md      # GitHub rulesets & release promotion guide
+│   ├── CODEOWNERS                # Review ownership for /.github/
+│   ├── PULL_REQUEST_TEMPLATE.md  # PR checklist
+│   └── dependabot.yml            # Weekly grouped npm & GitHub Actions updates
 ├── public/
-│   └── robots.txt
+│   ├── robots.txt
+│   └── vite.svg
 ├── scripts/
-│   ├── check-bundle-size.js    # Bundle size gate (1500 KB total, 500 KB per chunk)
-│   ├── validate-env.js         # Environment variable validator
-│   └── validate.js             # Local pre-deployment validation orchestrator
+│   ├── check-bundle-size.js      # CI bundle gate (500 KB/chunk, 1500 KB total)
+│   ├── validate-env.js           # Validates .env / process.env against .env.example
+│   ├── validate.js               # 10-stage local pre-deployment orchestrator
+│   └── validate.test.js          # Tests for validate.js
 ├── src/
-│   ├── assets/                 # Static assets (images, SVGs)
+│   ├── assets/                   # Static images & SVGs
 │   ├── components/
-│   │   ├── layout/             # GlobalHeader, Layout, StandardPageLayout, ScrollToTop
-│   │   └── ui/                 # Badge, Button, Card, CTABlock, Input, SearchBar,
-│   │                           #   StatsBar, ThemeToggle, ZoomableImageModal, Loader,
-│   │                           #   StateMessages (Loading/Error/NotFound)
+│   │   ├── CopyrightFooter.jsx
+│   │   ├── ProtectedBlock.jsx
+│   │   ├── ProtectedText.jsx
+│   │   ├── layout/               # GlobalHeader, Layout, ScrollToTop, StandardPageLayout
+│   │   └── ui/                   # Accordion, Badge, Button, Card, CategoryList, CTABlock,
+│   │                             #   Divider, Input, Loader, ProgressBar, SearchBar,
+│   │                             #   StateMessages, StatsBar, ThemeToggle, ZoomableImageModal
 │   ├── config/
-│   │   ├── env.js              # Centralised VITE_* env access
-│   │   └── routes.js           # Route constants and path builders
-│   ├── constants/              # Global constants (LOS_COLORS)
+│   │   ├── env.js                # Centralized VITE_* access
+│   │   └── routes.js             # Route constants & URL builders (?los=, ?view=flashcards)
+│   ├── constants/                # Shared constants
 │   ├── features/
-│   │   ├── cfa/
-│   │   │   ├── api/            # cfaApi — signedFetch wrappers for topics/modules
-│   │   │   ├── components/     # ConceptItem, FormulaItem, FormulaTable, LOSContainer,
-│   │   │   │                   #   LevelCard, NavItem, Section, TopicListCard
-│   │   │   ├── constants/      # CFA level/topic/concept enums
-│   │   │   ├── hooks/          # useTopicsQuery, useTopicQuery, useModuleQuery,
-│   │   │   │                   #   useCFANavigation, useLevelData, cfaQueryKeys
-│   │   │   ├── pages/
-│   │   │   │   ├── AboutExamPage/      # Exam structure, weights, timeline
-│   │   │   │   ├── CFALevel1Page/      # Level index (shared for L1/L2/L3)
-│   │   │   │   ├── CFAPage/            # Level selector hub
-│   │   │   │   ├── ModulePage/         # LOS tab view + legacy layout
-│   │   │   │   ├── PrivacyPolicyPage/  # Privacy policy (accordion)
-│   │   │   │   ├── TermsAndConditionsPage/
-│   │   │   │   └── TopicPage/          # Module grid for a topic
-│   │   │   └── store/          # cfaStore (Zustand — active level/topic/module)
-│   │   ├── dashboard/
-│   │   │   ├── components/     # GlobalSearchResults, SectionGroup
-│   │   │   └── pages/          # DashboardPage
-│   │   ├── study-guide/        # Study plan page: pure plan logic, saved progress, UI
-│   │   ├── landing/
-│   │   │   ├── components/     # HeroSection, FeaturesSection, HowItWorksSection,
-│   │   │   │                   #   PreviewSection, PricingSection, FAQSection,
-│   │   │   │                   #   CTABannerSection, StatsSection, Footer
-│   │   │   └── pages/          # LandingPage
-│   │   └── misc/
-│   │       └── pages/          # NotFound, ThemeDemo
-│   ├── hooks/
-│   │   ├── useBreadcrumbs.js   # URL-derived breadcrumb generator
-│   │   ├── useProtection.js    # Content protection (keyboard blocks, devtools, print)
-│   │   └── useZoomPan.js       # Pinch/scroll zoom + drag pan for image modal
-│   ├── lib/
-│   │   ├── botDetection.js     # Client-side headless browser heuristics
-│   │   └── signedFetch.js      # HMAC-signed + AES-GCM encrypted API client
-│   ├── providers/
-│   │   ├── ThemeProvider.jsx   # React context for dark/light mode
-│   │   └── index.jsx           # AppProviders (QueryClient + Theme)
+│   │   ├── cfa/                  # api, components, constants, hooks, pages, store
+│   │   ├── dashboard/            # GlobalSearchResults, SectionGroup, DashboardPage
+│   │   ├── flashcards/           # api (parseCard), components, constants, hooks, pages,
+│   │   │                         #   store (progressStorage, sanitize), utils (FSRS, studySet)
+│   │   ├── landing/              # Marketing sections & LandingPage
+│   │   ├── misc/                 # NotFound, ThemeDemo
+│   │   └── study-guide/          # Study plan constants, pure plan logic, store, StudyGuidePage
+│   ├── hooks/                    # useBreadcrumbs, useProtection, useStorageSync, useToday, useZoomPan
+│   ├── lib/                      # botDetection, createBatchLoader, safeStorage, signedFetch
+│   ├── providers/                # AppProviders, ThemeProvider + storage/utils
 │   ├── router/
-│   │   └── AppRouter.jsx       # BrowserRouter with lazy-loaded routes
-│   ├── services/
-│   │   ├── httpClient.js       # Base fetch wrapper
-│   │   └── queryClient.js      # TanStack QueryClient singleton
-│   ├── store/
-│   │   └── index.js            # Global Zustand store (search overlay)
-│   ├── styles/
-│   │   ├── index.css           # Tailwind imports + base layer + utility classes
-│   │   ├── tokens.css          # CSS custom properties (light + dark tokens)
-│   │   └── theme.js            # JS theme object (consumed by tailwind.config.js)
-│   ├── types/
-│   │   └── cfa.types.js        # JSDoc type definitions
-│   └── utils/
-│       ├── cn.js               # clsx + twMerge helper
-│       ├── searchUtils.js      # Global search index builder + query
-│       ├── tocHelpers.js       # Table-of-contents item builder
-│       └── zoomPanHelpers.js   # Zoom/pan math utilities
+│   │   └── AppRouter.jsx         # Lazy-loaded route tree
+│   ├── services/                 # httpClient, queryClient
+│   ├── store/                    # Global Zustand store (search overlay)
+│   ├── styles/                   # index.css, tokens.css, theme.js
+│   ├── types/                    # JSDoc type definitions (cfa.types.js)
+│   ├── utils/                    # calendarDay, cn, searchUtils, tocHelpers, zoomPanHelpers
+│   ├── main.jsx
+│   └── setupTests.js
 ├── .browserslistrc
 ├── .env.example
-├── .eslintrc / eslint.config.js
 ├── .prettierrc
 ├── .secretlintrc.json
-├── colorscheme.json            # Full brand color specification (v2)
-├── lighthouserc.json           # Lighthouse CI thresholds
+├── colorscheme.json              # Full brand color specification
+├── eslint.config.js              # ESLint 10 flat config
+├── index.html                    # Canvas export blocker & meta tags
+├── jsconfig.json                 # Path aliases & TS checking
+├── lighthouserc.json             # Lighthouse CI thresholds
+├── package.json
+├── pnpm-lock.yaml
+├── postcss.config.js
 ├── tailwind.config.js
-├── vite.config.js
-├── vitest.config.js
-└── vercel.json
+├── vercel.json                   # Vercel build/ignore/SPA rewrite config
+├── vite.config.js                # Aliases, visualizer, noDataImportPlugin
+└── vitest.config.js              # Vitest + v8 coverage thresholds
 ```
 
 ---
@@ -186,355 +340,302 @@ The platform is intentionally free, requires no account, and is optimised for bo
 
 ### Prerequisites
 
-- **Node.js** 22.x
-- **pnpm** ≥ 9.15.0 (`npm install -g pnpm`)
+- **Node.js** `22.x` (CI is pinned to `22.19.0`)
+- **pnpm** `>= 9.0.0` (`packageManager`: `pnpm@9.15.0`; enable via `corepack enable pnpm`)
+- Running instance of the companion Cloudflare Workers API (see orphan branch `prod-be` or `dev-be`), or access to a staging/production API URL
 
-### Installation
+### Local Setup
 
 ```bash
-# Clone the repository
-git clone https://github.com/your-org/1lasthour.git
+# 1. Clone the repository and check out the development branch
+git clone https://github.com/adityaxrawal/1lasthour.git
 cd 1lasthour
+git checkout dev-fe
 
-# Install dependencies
-pnpm install
+# 2. Install dependencies strictly from lockfile
+pnpm install --frozen-lockfile
 
-# Copy environment template and fill in values
+# 3. Create your local environment file
 cp .env.example .env
-```
+# Edit .env to point VITE_API_BASE_URL at your API instance
 
-### Development
+# 4. Validate required environment variables
+pnpm check:env
 
-```bash
+# 5. Start the Vite dev server (http://localhost:1223)
 pnpm dev
-# Server starts at http://localhost:1223
 ```
 
-### Production Build
+### Production Build & Preview
 
 ```bash
 pnpm build
-pnpm preview   # Preview the production build locally
+pnpm check:bundle
+pnpm preview
 ```
 
 ---
 
 ## Environment Variables
 
-All variables are prefixed with `VITE_` to be exposed to the browser via Vite's import.meta.env.
+All browser-exposed variables use the `VITE_` prefix and are read centrally through [`src/config/env.js`](src/config/env.js). Vite **inlines** `import.meta.env.VITE_*` values at build time.
 
-| Variable            | Required | Description                                                                                           |
-| ------------------- | -------- | ----------------------------------------------------------------------------------------------------- |
-| `VITE_ENV`          | Yes      | Runtime environment — `development` or `production`                                                   |
-| `VITE_API_BASE_URL` | Yes      | Base URL for the Cloudflare Workers backend API (e.g. `https://lasthour-api.ar-adityarawal.workers.dev/api/v1`) |
+| Variable | Required | `.env.example` Default | Description |
+| --- | --- | --- | --- |
+| `VITE_ENV` | Yes | `development` | Runtime environment identifier (`development` or `production`). Falls back to Vite `MODE` if unset. |
+| `VITE_API_BASE_URL` | Yes | `http://localhost:8787/api/v1` | Base URL for the Cloudflare Workers backend API. |
 
-See `.env.example` for the full template. **Never commit `.env` files.**
+> **Never commit `.env` or `.env.*` files** (`.gitignore` excludes them). Note that `src/lib/signedFetch.js` automatically rewrites a `localhost` API hostname to `window.location.hostname` when testing over a LAN.
 
 ---
 
-## Available Scripts
+## Scripts Reference
+
+### Development & Build
+
+| Script | Description |
+| --- | --- |
+| `pnpm dev` | Start Vite dev server on port `1223` |
+| `pnpm build` | Create production build in `dist/` (also emits `dist/stats.html`) |
+| `pnpm build:fast` | Alias for `vite build` |
+| `pnpm preview` | Serve `dist/` locally |
+| `pnpm analyze` | Build and open bundle visualizer (`dist/stats.html`) |
+| `pnpm lighthouse` | Run Lighthouse CI against `./dist` |
+| `pnpm clean` | Remove `dist/` and `node_modules/.vite` |
+| `pnpm clean:all` | Remove `dist/` and `node_modules/` |
+
+### Code Quality & Security
+
+| Script | Description |
+| --- | --- |
+| `pnpm lint` | ESLint with `--report-unused-disable-directives --max-warnings 0 --cache` |
+| `pnpm lint:fix` | Auto-fix ESLint issues |
+| `pnpm lint:log` | Write ESLint output to `eslint.log` |
+| `pnpm format` | Format `src/**/*.{js,jsx,css}` and `scripts/**/*.js` with Prettier |
+| `pnpm format:check` | Check Prettier formatting (CI gate) |
+| `pnpm typecheck` | Run `tsc -p jsconfig.json --noEmit` |
+| `pnpm check:env` | Validate `.env` / `process.env` contains every key from `.env.example` |
+| `pnpm check:secrets` | Run `secretlint` across the repository |
+| `pnpm check:bundle` | Enforce chunk (`500 KB`) and total (`1,500 KB`) bundle size caps |
+
+### Testing
+
+| Script | Description |
+| --- | --- |
+| `pnpm test` | Run Vitest in interactive watch mode |
+| `pnpm test:run` | Single non-watch Vitest run |
+| `pnpm test:ci` | Single run with v8 coverage enforcement |
+| `pnpm test:watch` | Explicit watch mode |
+| `pnpm test:ui` | Launch Vitest browser UI |
+
+### Local Pre-Deployment Orchestrator (`scripts/validate.js`)
+
+Pure Node.js gatekeeper with 10 sequential stages: `deps`, `security`, `types`, `lint`, `format`, `debug`, `testing`, `build`, `artifacts`, `bundle-size`.
 
 ```bash
-pnpm dev              # Start Vite dev server (port 1223)
-pnpm build            # Production build
-pnpm preview          # Preview production build
+pnpm validate           # Run all 10 stages (fail-fast)
+pnpm validate:dry       # Preview pipeline without executing commands
+pnpm validate:fix       # Auto-fix mode (lint:fix + format)
+pnpm validate:no-bail   # Run every stage and report full summary at the end
 
-pnpm lint             # ESLint with zero-warning policy
-pnpm lint:fix         # Auto-fix ESLint violations
-pnpm format           # Prettier write
-pnpm format:check     # Prettier check (used in CI)
-pnpm typecheck        # TypeScript type check via jsconfig.json
-
-pnpm test             # Run Vitest in watch mode
-pnpm test:run         # Single test run
-pnpm test:ci          # CI test run with coverage
-pnpm test:ui          # Vitest UI
-
-pnpm check:bundle     # Assert bundle size limits (1500 KB total, 500 KB per chunk)
-pnpm check:env        # Validate required env vars are present
-pnpm check:secrets    # secretlint scan for accidentally committed secrets
-
-pnpm validate         # Full local pre-deployment pipeline
-pnpm validate:dry     # Preview pipeline stages without executing
-pnpm validate:fix     # Pipeline with auto-fix mode enabled
-
-pnpm lighthouse       # Run Lighthouse CI against ./dist
-pnpm analyze          # Build + open bundle visualiser (dist/stats.html)
-pnpm clean            # Remove dist and Vite cache
-pnpm clean:all        # Remove dist and node_modules
+# Advanced CLI flags
+node scripts/validate.js --skip=security,testing
+node scripts/validate.js --only=lint,format
+node scripts/validate.js --log=logs/validate.log --quiet
+node scripts/validate.js --timeout=240000
 ```
+
+> **Note:** Local `validate.js` runs `pnpm audit --audit-level=high` and enforces a `5 MB` bundle check; CI runs stricter production checks (`pnpm audit --prod --audit-level=moderate` + `scripts/check-bundle-size.js` at `1,500 KB` total / `500 KB` per chunk).
 
 ---
 
-## Architecture
+## Testing & Coverage
 
-### Routing
+Unit and component tests run with **Vitest** (`jsdom` environment) and **React Testing Library**. Configuration lives in [`vitest.config.js`](vitest.config.js).
 
-React Router v7 with lazy-loaded pages and a `<Suspense>` fallback spinner. Route structure:
+### Coverage Thresholds (v8)
 
-```
-/                          → LandingPage
-/about-exam                → AboutExamPage
-/privacy-policy            → PrivacyPolicyPage
-/terms-and-conditions      → TermsAndConditionsPage
+| Metric | Threshold |
+| --- | --- |
+| Branches | `75%` |
+| Functions | `80%` |
+| Lines | `80%` |
+| Statements | `80%` |
 
-(Layout wrapper)
-  /dashboard               → DashboardPage
-  /cfa                     → CFAPage (level selector)
-  /cfa/level-1             → CFALevel1Page
-  /cfa/level-1/:topicId    → TopicPage
-  /cfa/level-1/:topicId/:moduleId → ModulePage
-  /cfa/level-2/*           → (same structure, CFALevel1Page detects level)
-  /cfa/level-3/*           → (same structure)
-  *                        → NotFound
-```
+### Current Test Suite (27 files)
 
-### Data Fetching
-
-All CFA content is fetched from the Cloudflare Workers backend API via **TanStack React Query**. The `signedFetch` client in `src/lib/signedFetch.js` handles:
-
-1. Session initialisation — `GET /api/v1/session/init` → receives `{ sessionId, signature, expiresAt }`
-2. Per-request HMAC-SHA256 signing over `(sessionId + nonce + timestamp + path)` using the session signature as key
-3. Transparent AES-GCM decryption of encrypted API responses
-4. Automatic session refresh on 401
-
-Query hooks live in `src/features/cfa/hooks/`:
-
-```js
-useTopicsQuery(level); // GET /api/v1/topics?level=1
-useTopicQuery(topicId, level); // GET /api/v1/topics/:topicId?level=1
-useModuleQuery(topicId, moduleId, level); // GET /api/v1/topics/:topicId/modules/:moduleId?level=1
-```
-
-All queries use a 1-hour `staleTime` to minimise network requests during a study session.
-
-### State Management
-
-| Store          | Technology                      | Responsibility                  |
-| -------------- | ------------------------------- | ------------------------------- |
-| Server state   | TanStack React Query            | API data — topics, modules, LOS |
-| CFA navigation | Zustand (`cfaStore`)            | Active level / topic / module   |
-| Global UI      | Zustand (`appStore`)            | Search overlay open/close state |
-| Theme          | React Context (`ThemeProvider`) | Dark / light mode               |
-
-### Theme System
-
-The design token system has three layers:
-
-1. **`src/styles/theme.js`** — JavaScript source of truth (typography, spacing, shadows, breakpoints)
-2. **`src/styles/tokens.css`** — CSS custom properties for both `:root` (light) and `.dark` (dark mode)
-3. **`tailwind.config.js`** — Maps CSS variables to Tailwind utility classes (`bg-bg`, `text-ink`, `text-brand-bright`, etc.)
-
-The `ThemeProvider` reads from `localStorage` on mount, falls back to `prefers-color-scheme`, and writes back on every toggle. The `<html>` element receives a `dark` class, which activates all `.dark { ... }` overrides in `tokens.css`.
-
-### Anti-Scraping UX (Client-Side Deterrents)
-
-To add modest friction against casual bulk scraping while keeping the app free and login-less, the frontend includes lightweight deterrents (canvas rendering, watermarking, and optional copy/shortcut friction). Because client-side checks are always bypassable in a browser, they are **not** a security boundary — actual API protection lives on the server via request signing, rate limits, and validation.
-
-> Note: client-side shortcut blocking and canvas text rendering carry accessibility and copy-paste trade-offs; a future iteration may relax these for standard keyboard and screen-reader ergonomics.
-
----
-
-## CI/CD Pipeline
-
-The CI pipeline (`.github/workflows/ci.yml`) runs on every push and pull request to `prod-fe` and `dev-fe`:
-
-```
-┌─────────────────────────┐  ┌───────────────┐  ┌───────────────────────────┐
-│  static-analysis        │  │  test         │  │  build                    │
-│  ─────────────────────  │  │  ─────────── │  │  ─────────────────────── │
-│  • pnpm install         │  │  • pnpm install│  │  • pnpm install           │
-│  • typecheck            │  │  • vitest ci  │  │  • Vite build (placeholders│
-│  • ESLint (0 warnings)  │  │  • upload     │  │    for secrets)           │
-│  • Prettier check       │  │    coverage   │  │  • check:bundle           │
-│  • pnpm audit           │  │    artifact   │  │  • SLSA provenance attest │
-│  • OSV-Scanner          │  └───────────────┘  │  • upload dist artifact   │
-│  • ESLint cache         │                      └───────────────────────────┘
-└─────────────────────────┘
-                                     │
-                                     ▼
-                          ┌──────────────────────┐
-                          │  lighthouse           │
-                          │  ──────────────────── │
-                          │  • download dist      │
-                          │  • lhci autorun       │
-                          └──────────────────────┘
-                                     │
-                                     ▼
-                          ┌──────────────────────┐
-                          │  ci-success (gate)    │
-                          │  ──────────────────── │
-                          │  All jobs must pass   │
-                          └──────────────────────┘
-```
-
-`static-analysis`, `test`, and `build` run **in parallel**. `lighthouse` waits on `build`. The `ci-success` gatekeeper job enforces that all required checks pass before a PR can merge.
-
----
-
-## Branch Strategy
-
-| Branch      | Purpose                | Protected                                      |
-| ----------- | ---------------------- | ---------------------------------------------- |
-| `prod-fe`   | Production deployments | Yes — requires PR + 1 approval + all CI checks |
-| `dev-fe`    | Development / staging  | Yes — requires PR + 1 approval + all CI checks |
-| `feature/*` | Feature work           | No                                             |
-
-All merges to `prod-fe` and `dev-fe` must go through a pull request. Direct pushes are blocked. The `CODEOWNERS` file automatically requests a review from `@adityaxrawal` on every change under `.github/`.
-
-See `.github/BRANCH_MANAGEMENT.md` for the full GitHub branch protection setup guide.
-
----
-
-## Design System
-
-The brand palette is documented in `colorscheme.json` (v2). Key tokens:
-
-| Token                               | Value                 | Usage                                       |
-| ----------------------------------- | --------------------- | ------------------------------------------- |
-| `--color-highlight` (spicy-paprika) | `#ec4e20`             | Primary CTAs, logo accent, active states    |
-| `--color-brand`                     | `#2f6db4`             | Body text dark, headings, nav               |
-| `--color-brand-bright`              | `#5b8bc5`             | Links, interactive buttons, topic tags      |
-| `--color-secondary` (deep-saffron)  | `#ff9505`             | Hover states, hero accents, step connectors |
-| `--color-bg`                        | `#ffffff` / `#0f172a` | Page background                             |
-| `--color-surface`                   | `#f8fafc` / `#172033` | Card / panel background                     |
-
-All tokens have both light and dark mode values defined in `src/styles/tokens.css`.
-
-The full Tailwind mapping is in `tailwind.config.js`. Utility classes include `bg-bg`, `bg-surface`, `text-ink`, `text-ink-secondary`, `text-brand`, `text-highlight`, `border-border`, `shadow-card`, and more.
-
----
-
-## Testing
-
-Tests are written with **Vitest** and **React Testing Library**.
-
-```bash
-pnpm test:run      # Run all tests once
-pnpm test:ci       # Run with coverage (CI mode)
-pnpm test:ui       # Open Vitest browser UI
-```
-
-### Coverage Thresholds
-
-| Metric     | Threshold |
-| ---------- | --------- |
-| Branches   | 75%       |
-| Functions  | 80%       |
-| Lines      | 80%       |
-| Statements | 80%       |
-
-### Test Files
-
-```
-src/features/cfa/pages/ModulePage/ModulePage.test.jsx
-src/features/cfa/pages/ModulePage/useLOSTabSection.test.js
-src/features/cfa/pages/ModulePage/useModulePage.test.js
-src/features/dashboard/components/GlobalSearchResults/GlobalSearchResults.test.jsx
-src/utils/__tests__/searchUtils.test.js
-src/utils/__tests__/tocHelpers.test.js
-src/utils/__tests__/zoomPanHelpers.test.js
-src/utils/searchUtils.test.js
-scripts/validate.test.js
-```
+| Domain | Test Files |
+| --- | --- |
+| **CFA** | `ModulePage.test.jsx`, `useLOSTabSection.test.js`, `useModulePage.test.js` |
+| **Flashcards** | `FlashcardsPage.test.jsx`, `StudySetPage.test.jsx`, `cardSelection.test.js`, `flashcardStore.test.js`, `gradeOptions.test.js`, `parseCard.test.js`, `schedule.test.js`, `studySet.test.js` |
+| **Study Guide** | `StudyGuidePage.test.jsx`, `studyGuideStore.test.js`, `studyPlan.test.js` |
+| **Dashboard** | `GlobalSearchResults.test.jsx` |
+| **UI & Providers** | `Accordion.test.jsx`, `ThemeProvider.test.jsx` |
+| **Hooks & Lib** | `useStorageSync.test.js`, `useToday.test.js`, `createBatchLoader.test.js`, `safeStorage.test.js` |
+| **Utils** | `calendarDay.test.js`, `tocHelpers.test.js`, `zoomPanHelpers.test.js`, `__tests__/searchUtils.test.js`, `searchUtils.test.js` |
+| **Scripts** | `scripts/validate.test.js` |
 
 ---
 
 ## Performance Budgets
 
-Enforced by `scripts/check-bundle-size.js` in CI and `lighthouserc.json` for runtime performance:
+### Bundle Size Limits (`scripts/check-bundle-size.js`)
 
-**Bundle Size Limits**
+| Scope | Limit | Enforcement |
+| --- | --- | --- |
+| Single JS/CSS chunk | `500 KB` | Error (fails CI) |
+| Total JS/CSS assets (`dist/assets`) | `1,500 KB` | Error (fails CI) |
 
-| Scope        | Limit    |
-| ------------ | -------- |
-| Single chunk | 500 KB   |
-| Total bundle | 1,500 KB |
+### Lighthouse CI Thresholds (`lighthouserc.json`)
 
-**Lighthouse Thresholds**
+Runs **3 times** against the built `./dist` directory per CI run:
 
-| Metric         | Threshold         |
-| -------------- | ----------------- |
-| Performance    | ≥ 80              |
-| Accessibility  | ≥ 90              |
-| Best Practices | ≥ 90              |
-| SEO            | ≥ 80 (warn)       |
-| LCP            | ≤ 4,000 ms        |
-| TBT            | ≤ 300 ms          |
-| CLS            | ≤ 0.1             |
-| FCP            | ≤ 3,500 ms (warn) |
-| TTI            | ≤ 3,800 ms (warn) |
-
-Lighthouse CI runs 3 times per build and averages the results.
+| Metric | Threshold | Level |
+| --- | --- | --- |
+| Performance | `≥ 0.80` | Error |
+| Accessibility | `≥ 0.90` | Error |
+| Best Practices | `≥ 0.90` | Error |
+| SEO | `≥ 0.80` | Warn |
+| Largest Contentful Paint (LCP) | `≤ 4,000 ms` | Error |
+| Total Blocking Time (TBT) | `≤ 300 ms` | Error |
+| Cumulative Layout Shift (CLS) | `≤ 0.10` | Error |
+| First Contentful Paint (FCP) | `≤ 3,500 ms` | Warn |
+| Time to Interactive (TTI) | `≤ 3,800 ms` | Warn |
 
 ---
 
-## Security
+## Security & Supply Chain
 
-| Mechanism          | Implementation                                            |
-| ------------------ | --------------------------------------------------------- |
-| Secret scanning    | secretlint on every CI run                                |
-| Dependency audit   | `pnpm audit --prod --audit-level=high`                    |
-| OSV scanning       | google/osv-scanner-action                                 |
-| SAST               | GitHub CodeQL (JavaScript) — weekly + on every push       |
-| Dependency updates | Dependabot (weekly, grouped)                              |
-| Build provenance   | SLSA Level 3 via `actions/attest-build-provenance`        |
-| Pinned Actions     | All GitHub Actions are pinned to full commit SHAs         |
-| API security       | HMAC-SHA256 request signing + AES-GCM response encryption |
-| Bot detection      | Client-side headless browser heuristics                   |
-| Content protection | Canvas rendering, keyboard blocking, watermarking         |
+| Control | Implementation |
+| --- | --- |
+| **Secret Scanning** | `secretlint` (`@secretlint/secretlint-rule-preset-recommend`) in CI and `pnpm check:secrets` |
+| **Production Dependency Audit** | `pnpm audit --prod --audit-level=moderate` (blocking gate in CI) |
+| **Full Lockfile Vulnerability Scan** | `google/osv-scanner-action` (advisory, non-blocking for unreachable dev tooling) |
+| **Static Analysis (SAST)** | GitHub CodeQL (`javascript-typescript`, `security-extended,security-and-quality`) on push/PR + weekly cron (`30 2 * * 0`) |
+| **Dependency Hygiene** | Dependabot weekly grouped updates for `npm` and `github-actions` |
+| **Supply-Chain Hardening** | All GitHub Actions pinned to full commit SHAs; least-privilege workflow `permissions: {}`; `persist-credentials: false` |
+| **Build Provenance** | `actions/attest-build-provenance` run on push events for `dist/` (labeled SLSA Level 3 in workflow) |
+| **No Bundled Data** | Vite `noDataImportPlugin()` blocks static JSON imports under `/data/` |
+| **API Transport Layer** | Per-session HMAC-SHA256 request signing + optional AES-GCM encrypted response envelopes (`signedFetch.js`) |
+| **Client Deterrents** | Canvas export blocker, `noarchive, nosnippet` meta tags, `useProtection.js`, `botDetection.js` (friction only, not a security boundary) |
+
+---
+
+## CI/CD Pipeline
+
+Defined in [`.github/workflows/ci.yml`](.github/workflows/ci.yml). Triggers on `push` and `pull_request` to `prod-fe` and `dev-fe` (plus `workflow_dispatch`). In-progress PR runs auto-cancel when superseded.
+
+```mermaid
+flowchart TD
+  SA["static-analysis<br/>secretlint · typecheck · format:check · lint · pnpm audit (--prod, moderate) · osv-scanner (advisory)"]
+  Test["test<br/>vitest run --coverage · upload coverage-report (14d)"]
+  Build["build<br/>check:env · vite build (placeholders) · check:bundle · attest-build-provenance (push) · upload dist-artifact (7d)"]
+  LH["lighthouse<br/>download dist-artifact · lhci autorun (3 runs)"]
+  Gate["ci-success (Gatekeeper)<br/>Fail-closed check across all 4 jobs"]
+
+  SA --> Gate
+  Test --> Gate
+  Build --> LH
+  Build --> Gate
+  LH --> Gate
+```
+
+`CodeQL SAST` runs independently in [`.github/workflows/codeql.yml`](.github/workflows/codeql.yml).
+
+---
+
+## Branch Strategy & Release Workflow
+
+Frontend and backend live on **orphan branches** in the same repository (`adityaxrawal/1lasthour`), with separate GitHub Rulesets so CI gates never deadlock across stacks. See [`.github/BRANCH_MANAGEMENT.md`](.github/BRANCH_MANAGEMENT.md) for the authoritative setup.
+
+| Branch | Purpose | Ruleset Protections |
+| --- | --- | --- |
+| `prod-fe` | Production frontend (triggers Vercel deploy) | Protected — zero bypass actors, no direct/force pushes, PR + `CI Success (Gatekeeper)` required |
+| `dev-fe` | Frontend integration / staging | Protected — zero bypass actors, no direct/force pushes, PR + `CI Success (Gatekeeper)` required |
+| `feat/*`, `fix/*`, `docs/*` | Short-lived topic branches off `dev-fe` | Unprotected |
+| `prod-be` / `dev-be` | Companion Cloudflare Workers API (orphan branches) | Protected by separate backend ruleset (`CI Pipeline Passed`) |
+
+**Standard Merge Strategy**
+
+1. Branch off `dev-fe`: `git checkout -b feat/your-change dev-fe`
+2. Open a PR targeting `dev-fe`, wait for `CI Success (Gatekeeper)`, and resolve review threads.
+3. Merge **feature → `dev-fe`** using **Squash and merge**.
+4. Promote **`dev-fe → prod-fe`** using **Create a merge commit** (not squash) so Git advances the merge base and prevents false conflicts on future releases.
+
+> **Governance note:** `required_approving_review_count` is currently `0` for the solo maintainer workflow (GitHub prevents self-approval). When onboarding additional reviewers, set it to `1` and enable `require_code_owner_review: true` (`/.github/` is owned by `@adityaxrawal`).
 
 ---
 
 ## Deployment
 
-The application is deployed to **Vercel**.
+Production hosting runs on **Vercel** using [`vercel.json`](vercel.json):
 
-`vercel.json` configuration:
+```json
+{
+  "ignoreCommand": "if [ \"$VERCEL_GIT_COMMIT_REF\" = \"prod-fe\" ]; then exit 1; else exit 0; fi",
+  "installCommand": "corepack enable pnpm && pnpm install --frozen-lockfile",
+  "buildCommand": "pnpm run build",
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}
+```
 
-- All routes rewrite to `/index.html` (SPA mode)
-- Build command: `pnpm run build`
-- Install command: `corepack enable pnpm && pnpm install`
-- `prod-fe` branch deployments are gated by the `ignoreCommand` (CI must pass first)
+- **Branch gating:** Vercel builds **only** on `prod-fe` (`exit 1` proceeds; all other branches return `exit 0` and skip deployment).
+- **SPA routing:** All paths rewrite to `/index.html` for React Router deep links.
+- **Environment separation:** GitHub Actions CI builds `dist/` with dummy placeholders (`__API_URL_PLACEHOLDER__`, `__ENV_PLACEHOLDER__`) purely for artifact validation, Lighthouse, and provenance attestation — production credentials are never baked into CI artifacts. Vercel runs its own `pnpm run build` using the production `VITE_*` variables configured in Vercel Project Settings, which Vite inlines at build time.
+- **Versioning:** Production releases currently track `prod-fe` merge commits directly (`package.json` remains `0.0.0` with no SemVer git tags cut yet).
 
-Build-time secrets are **never baked** into CI artifacts. The Vite build uses placeholder values (`__API_URL_PLACEHOLDER__`, `__ENV_PLACEHOLDER__`) which are replaced at runtime by Vercel environment variables.
+**Pre-Release Checklist (`dev-fe → prod-fe`)**
+
+- [ ] `dev-fe` CI is green (`CI Success (Gatekeeper)` and `CodeQL SAST`).
+- [ ] Companion backend changes on `prod-be` (if any) are deployed and compatible with the frontend contract.
+- [ ] Vercel production env vars (`VITE_ENV=production`, `VITE_API_BASE_URL`) are verified.
+- [ ] Release PR uses **Create a merge commit** (preserving merge base).
+- [ ] Post-deploy smoke test on `https://1lasthour.vercel.app`: Landing → Dashboard search → Module LOS + KaTeX → Flashcards session → Study Guide persistence.
 
 ---
 
-## Contributing
+## Contributing (Internal)
 
-1. Fork the repository and create a feature branch off `dev-fe`:
+1. Create a branch off `dev-fe`:
 
    ```bash
-   git checkout -b feature/your-feature-name
+   git checkout -b feat/your-feature-name dev-fe
    ```
 
-2. Make your changes following the project coding standards:
-   - No direct imports from cross-feature deep paths — use barrel exports
-   - Use path aliases (`@/`, `@components/`, `@features/`) over relative paths
-   - All components must have `displayName` set
-   - Use `memo()` for all presentational components
-   - Prop types must be declared via PropTypes
+2. Follow the repository standards enforced by ESLint (`eslint.config.js`) and Prettier (`.prettierrc`):
+   - Import from feature index barrels — do not reach into cross-feature deep paths (`no-restricted-imports`).
+   - Use configured path aliases (`@/`, `@components/`, `@features/`, `@hooks/`, `@utils/`, `@config/`, `@store/`, `@types/`, `@styles/`).
+   - Keep `import/order` alphabetical with blank lines between groups (`builtin`, `external`, `internal`, `parent`, `sibling`, `index`).
+   - Set `displayName` on React components (`react/display-name: error`); avoid `console.log` (`no-console` warns on everything except `warn`/`error`).
+   - Follow strict equality (`eqeqeq`), `prefer-const`, and `no-var`.
+   - `react/prop-types` is disabled in ESLint, though `prop-types` is still used by convention in shared and flashcard/study-guide components.
+   - Add/update Vitest tests for new logic and components (respect coverage thresholds).
 
-3. Verify locally before pushing:
+3. Run local validation before pushing:
 
    ```bash
-   pnpm validate:dry   # preview the pipeline
-   pnpm validate       # run the full local pipeline
+   pnpm validate:dry   # preview stages
+   pnpm validate       # execute full local check suite
    ```
 
-4. Open a Pull Request against `dev-fe`. The PR template will guide you through the required checklist.
-
-5. All CI checks must pass and `@adityaxrawal` must approve before merging.
+4. Open a PR against `dev-fe` using [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md). All required CI checks must pass before merging.
 
 ---
 
-## License
+## Contact & Security Disclosure
 
-Private project. All content is original and protected by copyright law. Reproduction, scraping, redistribution, or commercial use without written permission is strictly prohibited.
-
-CFA® and Chartered Financial Analyst® are registered trademarks of CFA Institute. This platform is not affiliated with, sponsored by, or endorsed by CFA Institute.
+- **General support, bugs & copyright inquiries:** `support@1lasthour.vercel.app`
+- **Privacy & grievance notices:** `grievance@1lasthour.vercel.app` (per [`privacyData.jsx`](src/features/cfa/pages/PrivacyPolicyPage/data/privacyData.jsx))
+- **Security vulnerabilities:** Please report privately to `support@1lasthour.vercel.app` or to the maintainer (`@adityaxrawal`) rather than opening a public issue or PR. Include reproduction steps and affected routes or endpoints.
 
 ---
 
-<p align="center">Built with care for every CFA candidate. Free forever.</p>
+## License & Trademark Notice
+
+Private, proprietary project. All original content, code, and assets are protected by copyright law. Unauthorized reproduction, scraping, redistribution, or commercial use without written permission is prohibited.
+
+CFA® and Chartered Financial Analyst® are registered trademarks of CFA Institute. **1lasthour** is an independent study platform and is not affiliated with, sponsored by, or endorsed by CFA Institute.
+
+---
+
+<p align="center">Built for CFA candidates. Free to use, zero sign-up required.</p>
